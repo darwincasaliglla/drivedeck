@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="drive.css?v=15">
+  <link rel="stylesheet" href="drive.css?v=16">
 </head>
 <body>
 
@@ -155,7 +155,7 @@
             <div class="media-top">
               <div class="art art-md" id="homeArt"><svg class="ic"><use href="#i-music"/></svg></div>
               <div class="media-meta">
-                <div class="media-label"><span id="homeMediaSource">En reproducción</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button class="dz-explore sp-explore" id="homeExplore" type="button">Explorar Spotify</button></div>
+                <div class="media-label"><span id="homeMediaSource">En reproducción</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button class="dz-explore ti-explore" id="homeExplore" type="button">Explorar radios</button></div>
                 <div class="media-title" id="homeTitle">Nada en reproducción</div>
                 <div class="media-sub" id="homeSub">Agrega música o una emisora en Audio</div>
               </div>
@@ -301,31 +301,28 @@
 
           <article class="tile list-tile">
             <div class="tabs" role="tablist">
-              <button class="tab is-active" role="tab" aria-selected="true" data-list="spotify"><svg class="ic"><use href="#i-music"/></svg>Spotify</button>
+              <button class="tab is-active" role="tab" aria-selected="true" data-list="tunein"><svg class="ic"><use href="#i-radio"/></svg>TuneIn</button>
               <button class="tab" role="tab" aria-selected="false" data-list="library"><svg class="ic"><use href="#i-file"/></svg>Archivos</button>
-              <button class="tab" role="tab" aria-selected="false" data-list="radio"><svg class="ic"><use href="#i-radio"/></svg>Radio</button>
+              <button class="tab" role="tab" aria-selected="false" data-list="radio"><svg class="ic"><use href="#i-radio"/></svg>Favoritas</button>
               <button class="tab" role="tab" aria-selected="false" data-list="youtube"><svg class="ic"><use href="#i-play"/></svg>YouTube</button>
             </div>
-            <div class="dz" id="spPanel" hidden>
+            <div class="dz" id="tiPanel" hidden>
               <div class="dz-head">
-                <form class="dz-search" id="spSearch" role="search">
-                  <input id="spQuery" type="search" placeholder="Buscar en Spotify (abre la app)" autocomplete="off" data-lock aria-label="Buscar en Spotify">
+                <form class="dz-search" id="tiSearch" role="search">
+                  <input id="tiQuery" type="search" placeholder="Buscar emisoras, ciudades o géneros" autocomplete="off" data-lock aria-label="Buscar emisoras">
                 </form>
-                <a class="dz-app sp-app" href="spotify://" aria-label="Abrir la app de Spotify">Abrir Spotify ↗</a>
+                <a class="dz-app ti-app" href="tunein://" aria-label="Abrir la app de TuneIn">Abrir TuneIn ↗</a>
               </div>
-              <div class="dz-chips">
-                <a class="sp-chip" href="spotify:search:Top%2050%20Ecuador">Top 50 Ecuador ↗</a>
-                <a class="sp-chip" href="spotify:collection:tracks">Tus me gusta ↗</a>
-                <a class="sp-chip" href="spotify:collection">Tu biblioteca ↗</a>
+              <div class="dz-chips" id="tiChips">
+                <button data-ti-view="local" class="is-on">Cerca de ti</button>
+                <button data-ti-view="EC">Ecuador</button>
+                <button data-ti-view="CO">Colombia</button>
+                <button data-ti-view="news">Noticias</button>
+                <button data-ti-view="music">Música</button>
               </div>
-              <div class="dz-title">Mis playlists y álbumes</div>
-              <ul class="list dz-list" id="spList"></ul>
-              <form class="inline-form sp-add" id="spForm">
-                <button class="btn sp-paste" type="button" id="spPaste" data-lock>Pegar enlace</button>
-                <input id="spUrl" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…o pégalo aquí" required data-lock aria-label="Enlace de Spotify">
-                <button class="btn" type="submit" data-lock>Agregar</button>
-              </form>
-              <p class="fine">En Spotify toca ••• › Compartir › Copiar enlace y pégalo aquí. "▶ Aquí" suena en el reproductor de Spotify dentro de la app (sin Premium suele ser una vista previa de 30 s). "Spotify ↗" lo abre completo en la app de Spotify.</p>
+              <div class="dz-title" id="tiTitle"></div>
+              <ul class="list dz-list" id="tiList"></ul>
+              <p class="fine" id="tiNote">▶ suena la emisora aquí. ☆ la guarda en Favoritas.</p>
             </div>
             <ul class="list" id="mediaList"></ul>
             <div class="list-foot" id="libraryFoot">
@@ -531,7 +528,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="game.js?v=15"></script>
-<script src="drive.js?v=15"></script>
+<script src="game.js?v=16"></script>
+<script src="drive.js?v=16"></script>
 </body>
 </html>

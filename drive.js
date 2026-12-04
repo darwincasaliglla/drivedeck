@@ -14,7 +14,7 @@
 (() => {
   'use strict';
 
-  const APP_BUILD = 15;
+  const APP_BUILD = 16;
   const APP_VERSION = `Versión ${APP_BUILD} · 4 dic 2026`;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -882,7 +882,7 @@
     audio: new Audio(),
     library: [],
     list: 'library',
-    shownList: 'spotify',
+    shownList: 'tunein',
     index: -1,
     current: null,
     ducked: false,
@@ -904,6 +904,7 @@
     },
     items(list = this.list) {
       if (list === 'spotify') return spotify.items();
+      if (list === 'tunein') return tunein.items;
       if (list === 'radio') return state.stations.map((s) => ({ id: s.id, title: s.name, artist: 'Radio', src: s.url, kind: 'radio' }));
       if (list === 'youtube') {
         return state.youtube.map((y) => ({
@@ -945,10 +946,10 @@
     },
     play() {
       if (!this.current) {
-        for (const list of [this.shownList, 'spotify', 'library', 'radio', 'youtube']) {
+        for (const list of [this.shownList, 'radio', 'tunein', 'library', 'youtube']) {
           if (this.items(list).length) { this.playItem(list, 0); return; }
         }
-        ui.toast('Primero agrega una playlist de Spotify o una emisora.');
+        ui.toast('Primero elige una emisora en TuneIn.');
         return;
       }
       if (this.current.kind === 'spotify') { spotify.resume(); return; }
@@ -1007,10 +1008,10 @@
         const i = this.items(list).findIndex((x) => x.title.toLowerCase().includes(needle));
         if (i >= 0) { this.playItem(list, i); return; }
       }
-      reply(`Buscando ${q} en Spotify.`);
-      setTimeout(() => { window.location.href = `spotify:search:${encodeURIComponent(q)}`; }, 1200);
-      return;
-      reply(`No encontré ${q} en tu música ni en tus emisoras.`);
+      tunein.search(q).then((n) => {
+        if (n) { const it = tunein.items[0]; tunein.play(0).then((ok) => reply(ok ? `Poniendo ${it.title}.` : `No pude abrir ${it.title}.`)); }
+        else reply(`No encontré la emisora ${q}.`);
+      }).catch(() => reply(`No pude buscar ${q}. Revisa la conexión a internet.`));
     },
     duck(on) {
       if (on === this.ducked) return;
@@ -1124,6 +1125,129 @@
       $('#homeExplore').addEventListener('click', () => { media.shownList = 'spotify'; ui.show('music'); renderMedia(); });
       bus.on('media', () => { if (media.shownList === 'spotify') this.render(); });
       state.spotify.filter((x) => !x.thumb).forEach((x) => this.fetchInfo(x));
+    },
+  };
+
+  // ------------------------------------------------------------------ TuneIn (radio en vivo)
+  // Usa el directorio público de TuneIn (opml.radiotime.com). Si el iPad lo bloquea,
+  // usa Radio Browser (directorio abierto) como respaldo, para que siempre haya emisoras.
+  const RB_HOSTS = ['https://de1.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://de2.api.radio-browser.info'];
+  const tunein = {
+    items: [], view: 'local', title: '', msg: '', loading: false, loaded: false, seq: 0, tiOk: null,
+    async tiGet(path) {
+      const r = await fetch(`https://opml.radiotime.com/${path}${path.includes('?') ? '&' : '?'}render=json&formats=mp3,aac,hls`);
+      if (!r.ok) throw new Error(`TuneIn ${r.status}`);
+      const j = await r.json();
+      this.tiOk = true;
+      return j.body || [];
+    },
+    flatten(body) {
+      const out = [];
+      const walk = (arr) => arr.forEach((o) => { if (o.children) walk(o.children); else if (o.type === 'audio' && (o.item === 'station' || !o.item)) out.push(o); });
+      walk(body);
+      return out.map((o) => ({ id: `ti-${o.guide_id || o.preset_id || o.URL}`, title: o.text, artist: o.subtext || o.genre_id || 'Radio en vivo',
+        cover: (o.image || '').replace(/^http:/, 'https:'), kind: 'radio', station: true, tune: o.URL, src: '' }));
+    },
+    async rbGet(path) {
+      let last;
+      for (const h of RB_HOSTS) {
+        try { const r = await fetch(`${h}/json/${path}`); if (r.ok) return await r.json(); last = new Error(String(r.status)); } catch (e) { last = e; }
+      }
+      throw last || new Error('Radio Browser');
+    },
+    fromRb(list) {
+      return list.filter((x) => /^https:/.test(x.url_resolved || '') && x.lastcheckok !== 0)
+        .map((x) => ({ id: `rb-${x.stationuuid}`, title: x.name.trim(), artist: [x.state, (x.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · ') || 'Radio en vivo',
+          cover: /^https:/.test(x.favicon || '') ? x.favicon : '', kind: 'radio', station: true, src: x.url_resolved }));
+    },
+    async fetchView(view, q) {
+      const pos = gps.pos;
+      // 1) TuneIn
+      if (this.tiOk !== false) {
+        try {
+          let body;
+          if (view === 'search') body = await this.tiGet(`Search.ashx?query=${encodeURIComponent(q)}&types=station`);
+          else if (view === 'local') body = await this.tiGet(`Browse.ashx?c=local${pos ? `&latlon=${pos.lat.toFixed(3)},${pos.lon.toFixed(3)}` : ''}`);
+          else if (view === 'EC' || view === 'CO') body = await this.tiGet(`Search.ashx?query=${view === 'EC' ? 'Ecuador' : 'Colombia'}&types=station`);
+          else body = await this.tiGet(`Browse.ashx?c=${view}`);
+          const list = this.flatten(body);
+          if (list.length) return { list, src: 'TuneIn' };
+        } catch (e) { this.tiOk = false; }
+      }
+      // 2) Respaldo: Radio Browser
+      const base = 'hidebroken=true&order=votes&reverse=true&limit=60';
+      let list;
+      if (view === 'search') list = await this.rbGet(`stations/search?name=${encodeURIComponent(q)}&${base}`);
+      else if (view === 'CO') list = await this.rbGet(`stations/bycountrycodeexact/CO?${base}`);
+      else if (view === 'news') list = await this.rbGet(`stations/search?tag=news&countrycode=EC&${base}`).then((l) => (l.length ? l : this.rbGet(`stations/search?tag=noticias&${base}`)));
+      else if (view === 'music') list = await this.rbGet(`stations/search?tag=music&countrycode=EC&${base}`).then((l) => (l.length ? l : this.rbGet(`stations/search?tag=pop&countrycode=EC&${base}`)));
+      else list = await this.rbGet(`stations/bycountrycodeexact/EC?${base}`);
+      return { list: this.fromRb(list), src: 'Radio Browser' };
+    },
+    TITLES: { local: 'Emisoras cerca de ti', EC: 'Emisoras de Ecuador', CO: 'Emisoras de Colombia', news: 'Noticias y deportes', music: 'Música' },
+    async show(view, q) {
+      this.view = view; this.msg = ''; this.loading = true; const my = ++this.seq;
+      $$('#tiChips [data-ti-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.tiView === view));
+      this.render();
+      try {
+        const { list, src } = await this.fetchView(view, q);
+        if (my !== this.seq) return;
+        this.items = list; this.loaded = true;
+        this.title = `${view === 'search' ? `Resultados para “${q}”` : this.TITLES[view]} · ${src}`;
+        if (!list.length) this.msg = 'No encontré emisoras. Prueba con otro nombre.';
+      } catch (e) {
+        if (my !== this.seq) return;
+        this.msg = navigator.onLine ? 'No se pudo cargar la lista de emisoras. Intenta otra vez en un momento.' : 'Sin conexión a internet. La radio en vivo necesita internet.';
+      }
+      this.loading = false; this.render();
+    },
+    async search(q) { await this.show('search', q); return this.items.length; },
+    async resolve(it) {
+      if (it.src) return it.src;
+      const tune = String(it.tune || '').replace(/^http:/, 'https:');
+      const r = await fetch(`${tune}${tune.includes('?') ? '&' : '?'}render=json&formats=mp3,aac,hls`);
+      const j = await r.json();
+      const urls = (j.body || []).map((b) => b.url).filter(Boolean);
+      const pick = urls.find((u) => /^https:/.test(u)) || (urls[0] || '').replace(/^http:/, 'https:');
+      if (!pick) throw new Error('sin transmisión');
+      it.src = pick; return pick;
+    },
+    async play(i) {
+      const it = this.items[i]; if (!it) return false;
+      try { await this.resolve(it); } catch (e) { ui.toast(`No se pudo abrir ${it.title}. Prueba otra emisora o ábrela en la app de TuneIn.`, 5000); return false; }
+      media.shownList = 'tunein';
+      media.playItem('tunein', i);
+      return true;
+    },
+    isFav(it) { return state.stations.some((s) => s.url === it.src || s.name === it.title); },
+    async toggleFav(i) {
+      const it = this.items[i]; if (!it) return;
+      if (this.isFav(it)) { state.stations = state.stations.filter((s) => !(s.url === it.src || s.name === it.title)); save(); this.render(); ui.toast('Quitada de Favoritas.'); return; }
+      try { await this.resolve(it); } catch (e) { ui.toast('No se pudo guardar esa emisora.'); return; }
+      state.stations.push({ id: uid(), name: it.title, url: it.src }); save(); this.render();
+      ui.toast(`${it.title} se guardó en Favoritas.`);
+    },
+    render() {
+      const ul = $('#tiList'); if (!ul) return;
+      $('#tiTitle').textContent = this.loading ? 'Cargando emisoras…' : this.title;
+      if (this.loading) { ul.innerHTML = ''; return; }
+      if (this.msg) { ul.innerHTML = `<li class="dz-msg">${esc(this.msg)}</li>`; return; }
+      const cur = media.current;
+      ul.innerHTML = this.items.map((t, i) => `<li class="dz-row${cur && cur.id === t.id ? ' is-current' : ''}">
+        ${t.cover ? `<img class="ti-logo" src="${esc(t.cover)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ti-logo" style="display:grid;place-items:center;background:#14d8cc;color:#002b2a">${icon('radio')}</span>`}
+        <button class="dz-text" data-ti-play="${i}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>
+        <button class="dz-btn" data-ti-play="${i}" aria-label="Escuchar ${esc(t.title)}">▶</button>
+        <button class="dz-btn ti-fav${this.isFav(t) ? ' is-on' : ''}" data-ti-fav="${i}" aria-label="Guardar ${esc(t.title)} en Favoritas">${this.isFav(t) ? '★' : '☆'}</button></li>`).join('');
+    },
+    bind() {
+      $('#tiChips').addEventListener('click', (e) => { const b = e.target.closest('[data-ti-view]'); if (b) this.show(b.dataset.tiView); });
+      $('#tiSearch').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#tiQuery').value.trim(); if (q) { $('#tiQuery').blur(); this.show('search', q); } });
+      $('#tiList').addEventListener('click', (e) => {
+        const f = e.target.closest('[data-ti-fav]'); if (f) { this.toggleFav(Number(f.dataset.tiFav)); return; }
+        const p = e.target.closest('[data-ti-play]'); if (p) this.play(Number(p.dataset.tiPlay));
+      });
+      $('#homeExplore').addEventListener('click', () => { media.shownList = 'tunein'; ui.show('music'); renderMedia(); });
+      bus.on('media', () => { if (media.shownList === 'tunein' && !this.loading) this.render(); });
     },
   };
 
@@ -1710,12 +1834,12 @@
 
   function artFor(item) {
     if (!item) return icon('music');
-    if (item.cover) return `<img src="${esc(item.cover)}" alt="">`;
+    if (item.cover) return `<img src="${esc(item.cover)}" alt="" onerror="this.remove()">`;
     return esc((item.title.trim()[0] || '♪').toUpperCase());
   }
   function artColor(item) {
     if (!item) return '';
-    if (item.cover) return '#000';
+    if (item.cover) return '#fff';
     let h = 0;
     for (const c of item.title) h = (h * 31 + c.charCodeAt(0)) % 360;
     return `linear-gradient(135deg, hsl(${h} 65% 45%), hsl(${(h + 50) % 360} 70% 30%))`;
@@ -1739,7 +1863,7 @@
     if (isYT) open.href = youTubeMusicUrl(it.yt);
     requestAnimationFrame(() => ytDock.place());
     document.body.classList.toggle('sp-active', it?.kind === 'spotify');
-    $('#homeMediaSource').textContent = it ? (it.kind === 'spotify' ? 'Spotify' : it.kind === 'radio' ? 'Radio en vivo' : 'En reproducción') : 'En reproducción';
+    $('#homeMediaSource').textContent = it ? (it.kind === 'spotify' ? 'Spotify' : it.kind === 'radio' && it.station ? 'TuneIn · en vivo' : it.kind === 'radio' ? 'Radio en vivo' : 'En reproducción') : 'En reproducción';
     $('#seekWrap').hidden = !(it && it.kind === 'file' && Number.isFinite(media.audio.duration));
 
     // list
@@ -1749,13 +1873,13 @@
       t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', String(on));
     });
-    $('#spPanel').hidden = list !== 'spotify';
-    $('#mediaList').hidden = list === 'spotify';
-    if (list === 'spotify') spotify.render();
+    $('#tiPanel').hidden = list !== 'tunein';
+    $('#mediaList').hidden = list === 'tunein';
+    if (list === 'tunein') { if (!tunein.loaded && !tunein.loading) tunein.show('local'); else tunein.render(); }
     $('#libraryFoot').hidden = list !== 'library';
     $('#stationForm').hidden = list !== 'radio';
     $('#ytForm').hidden = list !== 'youtube';
-    const items = list === 'spotify' ? [] : media.items(list);
+    const items = list === 'tunein' ? [] : media.items(list);
     const ul = $('#mediaList');
     if (!items.length) {
       ul.innerHTML = `<li class="empty">${({
@@ -2895,7 +3019,7 @@
     photoFrame.loadPos();
     wallpaper.apply();
     appLogos.load();
-    spotify.bind();
+    tunein.bind();
     renderCar();
     setInterval(renderCar, 60 * 60e3); // keep "due in N days" current
     initGridlock();

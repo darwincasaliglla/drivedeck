@@ -1003,3 +1003,9 @@ body.sp-active #npArt { display: none; }
   .fine { font-size: 15px; }
 }
 #homeMediaSource { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ---------------------------------------------------------------- TuneIn / radio */
+.ti-app, .ti-explore { background: #14d8cc; color: #002b2a; }
+.dz-chips button.is-on { background: #14d8cc; color: #002b2a; }
+.ti-logo { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none; background: #fff; }
+.ti-fav.is-on { color: #ffd23f; border-color: #ffd23f; }
