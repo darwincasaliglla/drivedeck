@@ -322,7 +322,8 @@
               <div class="dz-title">Mis playlists y álbumes</div>
               <ul class="list dz-list" id="spList"></ul>
               <form class="inline-form sp-add" id="spForm">
-                <input id="spUrl" type="url" placeholder="Pega un enlace de Spotify" required data-lock aria-label="Enlace de Spotify">
+                <button class="btn sp-paste" type="button" id="spPaste" data-lock>Pegar enlace</button>
+                <input id="spUrl" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…o pégalo aquí" required data-lock aria-label="Enlace de Spotify">
                 <button class="btn" type="submit" data-lock>Agregar</button>
               </form>
               <p class="fine">En Spotify toca ••• › Compartir › Copiar enlace y pégalo aquí. "▶ Aquí" suena en el reproductor de Spotify dentro de la app (sin Premium suele ser una vista previa de 30 s). "Spotify ↗" lo abre completo en la app de Spotify.</p>

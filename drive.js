@@ -14,7 +14,7 @@
 (() => {
   'use strict';
 
-  const APP_BUILD = 13;
+  const APP_BUILD = 14;
   const APP_VERSION = `Versión ${APP_BUILD} · 4 dic 2026`;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -1026,20 +1026,20 @@
   const SP_TYPES = { playlist: 'Playlist', album: 'Álbum', artist: 'Artista', track: 'Canción', show: 'Podcast', episode: 'Episodio' };
   function parseSpotify(text) {
     const t = String(text || '').trim();
-    let m = t.match(/^spotify:(playlist|album|artist|track|show|episode):([A-Za-z0-9]{10,40})$/);
+    let m = t.match(/spotify:(playlist|album|artist|track|show|episode):([A-Za-z0-9]{10,40})/);
     if (m) return { type: m[1], sid: m[2] };
-    try {
-      const u = new URL(t);
-      if (!/(^|\.)spotify\.com$/.test(u.hostname) && u.hostname !== 'spotify.link') return null;
-      m = u.pathname.match(/(playlist|album|artist|track|show|episode)\/([A-Za-z0-9]{10,40})/);
-      return m ? { type: m[1], sid: m[2] } : null;
-    } catch (e) { return null; }
+    // El enlace puede venir dentro de un texto ("Escucha … en Spotify: https://…")
+    m = t.match(/https?:\/\/(?:open\.)?spotify\.com\/(?:intl-[a-z]{2}\/)?(?:embed\/)?(playlist|album|artist|track|show|episode)\/([A-Za-z0-9]{10,40})/i);
+    if (m) return { type: m[1].toLowerCase(), sid: m[2] };
+    m = t.match(/https?:\/\/spotify\.link\/[A-Za-z0-9]+/i);
+    if (m) return { type: 'link', sid: '', url: m[0] };
+    return null;
   }
   const spotify = {
     api: null, ctl: null, loading: false, pending: null, paused: true, pos: 0, dur: 0,
     items() {
-      return state.spotify.map((x) => ({ id: x.id, title: x.title || SP_TYPES[x.type] || 'Spotify', artist: SP_TYPES[x.type] || 'Spotify',
-        kind: 'spotify', uri: `spotify:${x.type}:${x.sid}`, cover: x.thumb || '', web: `https://open.spotify.com/${x.type}/${x.sid}` }));
+      return state.spotify.map((x) => ({ id: x.id, title: x.title || SP_TYPES[x.type] || 'Enlace de Spotify', artist: SP_TYPES[x.type] || 'Se abre en la app de Spotify',
+        kind: 'spotify', uri: x.type === 'link' ? x.url : `spotify:${x.type}:${x.sid}`, cover: x.thumb || '', web: x.type === 'link' ? x.url : `https://open.spotify.com/${x.type}/${x.sid}`, linkOnly: x.type === 'link' }));
     },
     loadApi() {
       if (this.api || this.loading) return;
@@ -1077,19 +1077,22 @@
     stop() { if (this.ctl) { try { this.ctl.pause(); } catch (e) { /* noop */ } } this.paused = true; const s = $('#spSlot'); if (s) s.hidden = true; },
     async fetchInfo(entry) {
       try {
-        const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/${entry.type}/${entry.sid}`)}`);
+        const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(entry.type === 'link' ? entry.url : `https://open.spotify.com/${entry.type}/${entry.sid}`)}`);
         if (!r.ok) return;
         const j = await r.json();
         if (j.title) entry.title = j.title;
         if (j.thumbnail_url) entry.thumb = j.thumbnail_url;
+        const em = entry.type === 'link' && String(j.iframe_url || j.html || '').match(/embed\/(playlist|album|artist|track|show|episode)\/([A-Za-z0-9]{10,40})/);
+        if (em) { entry.type = em[1]; entry.sid = em[2]; delete entry.url; }
         save(); this.render(); bus.emit('media');
       } catch (e) { /* sin portada: queda el ícono */ }
     },
     add(text) {
       const p = parseSpotify(text);
       if (!p) { ui.toast('Ese no parece un enlace de Spotify. En Spotify usa ••• › Compartir › Copiar enlace.', 6000); return false; }
-      if (state.spotify.some((x) => x.type === p.type && x.sid === p.sid)) { ui.toast('Ya está en tu lista.'); return false; }
+      if (state.spotify.some((x) => (p.url ? x.url === p.url : x.type === p.type && x.sid === p.sid))) { ui.toast('Ya está en tu lista.'); return false; }
       const entry = { id: uid(), type: p.type, sid: p.sid, title: '', thumb: '' };
+      if (p.url) entry.url = p.url;
       state.spotify.unshift(entry); save();
       this.render(); this.fetchInfo(entry);
       ui.toast(`Se agregó a tu lista de Spotify.`);
@@ -1102,15 +1105,20 @@
       ul.innerHTML = items.map((t, i) => `<li class="dz-row${cur && cur.id === t.id ? ' is-current' : ''}">
         ${t.cover ? `<img class="dz-cover" src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="dz-cover" style="display:grid;place-items:center;background:#1db954;color:#000">${icon('music')}</span>`}
         <button class="dz-text" data-sp-play="${i}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>
-        <button class="dz-btn" data-sp-play="${i}" aria-label="Escuchar ${esc(t.title)} aquí">▶ Aquí</button>
+        ${t.linkOnly ? '' : `<button class="dz-btn" data-sp-play="${i}" aria-label="Escuchar ${esc(t.title)} aquí">▶ Aquí</button>`}
         <a class="dz-btn sp-go" href="${esc(t.uri)}" aria-label="Abrir ${esc(t.title)} en Spotify">Spotify ↗</a>
         <button class="icon-btn row-del" style="display:grid" data-sp-del="${esc(t.id)}" aria-label="Quitar ${esc(t.title)}">${icon('x')}</button></li>`).join('');
     },
     bind() {
       $('#spSearch').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#spQuery').value.trim(); if (q) window.location.href = `spotify:search:${encodeURIComponent(q)}`; });
       $('#spForm').addEventListener('submit', (e) => { e.preventDefault(); if (this.add($('#spUrl').value)) $('#spUrl').value = ''; });
+      $('#spPaste').addEventListener('click', async () => {
+        try { const t = await navigator.clipboard.readText(); if (!t) { ui.toast('El portapapeles está vacío. Copia primero el enlace en Spotify.'); return; } if (this.add(t)) $('#spUrl').value = ''; else $('#spUrl').value = t; }
+        catch (e) { ui.toast('Mantén presionado el campo del enlace y toca Pegar.', 5000); $('#spUrl').focus(); }
+      });
       $('#spList').addEventListener('click', (e) => {
-        const p = e.target.closest('[data-sp-play]'); if (p) { media.shownList = 'spotify'; media.playItem('spotify', Number(p.dataset.spPlay)); return; }
+        const p = e.target.closest('[data-sp-play]');
+        if (p) { const it = this.items()[Number(p.dataset.spPlay)]; if (it && it.linkOnly) { window.location.href = it.uri; return; } media.shownList = 'spotify'; media.playItem('spotify', Number(p.dataset.spPlay)); return; }
         const d = e.target.closest('[data-sp-del]'); if (d) media.removeItem('spotify', d.dataset.spDel);
       });
       $('#homeExplore').addEventListener('click', () => { media.shownList = 'spotify'; ui.show('music'); renderMedia(); });

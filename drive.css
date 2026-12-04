@@ -923,3 +923,4 @@ button.card:active { transform: scale(0.985); }
 body.sp-active #npArt { display: none; }
 .dz-btn.sp-go { background: rgba(29, 185, 84, 0.2); border-color: transparent; color: #7ee2a1; }
 .dz-row .row-del { flex: none; }
+.sp-paste { background: #1db954; color: #000; flex: none; }
