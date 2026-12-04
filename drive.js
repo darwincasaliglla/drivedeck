@@ -14,8 +14,8 @@
 (() => {
   'use strict';
 
-  const APP_BUILD = 11;
-  const APP_VERSION = `Build ${APP_BUILD} · 4 Nov 2026`;
+  const APP_BUILD = 12;
+  const APP_VERSION = `Versión ${APP_BUILD} · 4 dic 2026`;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -30,7 +30,7 @@
   const CAR_FIELDS = ['model', 'year', 'plate', 'mileage', 'tyres', 'service', 'inspection', 'insurance', 'notes'];
   const DEFAULTS = {
     car: Object.fromEntries(CAR_FIELDS.map((k) => [k, ''])),
-    settings: { units: guessUnits(), theme: 'night', voiceGuidance: true, wakeLock: true, passenger: false, simulate: false, speechRate: 1, badgeTitle: 'DriveDeck', badgeSub: '' },
+    settings: { units: guessUnits(), theme: 'night', voiceGuidance: true, wakeLock: true, passenger: false, simulate: false, speechRate: 1, badgeTitle: '', badgeSub: '' },
     favorites: [],
     stations: [],
     youtube: [],
@@ -96,9 +96,9 @@
     const t = len2 > 0 ? clamp(-(ax * dx + ay * dy) / len2, 0, 1) : 0;
     return { t, d: Math.hypot(ax + t * dx, ay + t * dy) };
   }
-  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
   const compass = (deg) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
-  const COMPASS_WORDS = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
+  const COMPASS_WORDS = { N: 'el norte', NE: 'el noreste', E: 'el este', SE: 'el sureste', S: 'el sur', SO: 'el suroeste', O: 'el oeste', NO: 'el noroeste' };
 
   // ------------------------------------------------------------------ formatting
   const imperial = () => state.settings.units === 'imperial';
@@ -115,20 +115,20 @@
         const mi = m / 1609.344;
         if (mi < 0.1) {
           const ft = Math.max(50, Math.round((m * 3.28084) / 50) * 50);
-          return spoken ? `${ft} feet` : `${ft} ft`;
+          return spoken ? `${ft} pies` : `${ft} ft`;
         }
         const v = mi < 10 ? Math.round(mi * 10) / 10 : Math.round(mi);
-        return spoken ? `${v} ${v === 1 ? 'mile' : 'miles'}` : `${v} mi`;
+        return spoken ? `${v} ${v === 1 ? 'milla' : 'millas'}` : `${v} mi`;
       }
       if (m < 950) {
         const r = m < 300 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50;
-        return spoken ? `${r} meters` : `${r} m`;
+        return spoken ? `${r} metros` : `${r} m`;
       }
       const km = m / 1000;
       const v = km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
-      return spoken ? `${v} ${v === 1 ? 'kilometer' : 'kilometers'}` : `${v} km`;
+      return spoken ? `${String(v).replace('.', ',')} ${v === 1 ? 'kilómetro' : 'kilómetros'}` : `${String(v).replace('.', ',')} km`;
     },
-    time: (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    time: (d) => d.toLocaleTimeString('es-EC', { hour: 'numeric', minute: '2-digit' }),
     duration(sec) {
       const m = Math.max(1, Math.round(sec / 60));
       if (m < 60) return `${m} min`;
@@ -136,9 +136,9 @@
     },
     durationSpoken(sec) {
       const m = Math.max(1, Math.round(sec / 60));
-      if (m < 60) return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+      if (m < 60) return `${m} ${m === 1 ? 'minuto' : 'minutos'}`;
       const h = Math.floor(m / 60); const r = m % 60;
-      return `${h} ${h === 1 ? 'hour' : 'hours'}${r ? ` ${r} minutes` : ''}`;
+      return `${h} ${h === 1 ? 'hora' : 'horas'}${r ? ` y ${r} minutos` : ''}`;
     },
     accuracy(m) {
       if (m == null || !Number.isFinite(m)) return '–';
@@ -201,13 +201,21 @@
 
   // ------------------------------------------------------------------ speech output
   const speech = {
+    _v: undefined,
+    voice() {
+      if (this._v !== undefined && this._v) return this._v;
+      const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+      this._v = vs.find((x) => /^es[-_](EC|CO|MX|US|419)/i.test(x.lang)) || vs.find((x) => /^es/i.test(x.lang)) || null;
+      return this._v;
+    },
     supported: 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
     say(text, { interrupt = false } = {}) {
       if (!this.supported || !text) return;
       if (interrupt) speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.rate = Number(state.settings.speechRate) || 1;
-      u.lang = navigator.language || 'en-US';
+      u.lang = 'es-EC';
+      const v = speech.voice(); if (v) u.voice = v;
       u.onstart = () => media.duck(true);
       u.onend = u.onerror = () => setTimeout(() => {
         if (!speechSynthesis.speaking && !speechSynthesis.pending) media.duck(false);
@@ -224,7 +232,7 @@
     trip: 0,
     start() {
       if (!('geolocation' in navigator)) { this.setStatus('unsupported'); return; }
-      if (!window.isSecureContext) ui.toast('Location needs HTTPS. Open DriveDeck over https:// to use GPS.', 6000);
+      if (!window.isSecureContext) ui.toast('La ubicación necesita HTTPS. Abre la app con https:// para usar el GPS.', 6000);
       this.setStatus('searching');
       this.watchId = navigator.geolocation.watchPosition(
         (p) => this.onFix(p),
@@ -261,7 +269,7 @@
     onErr(err) {
       if (err.code === 1) {
         this.setStatus('denied');
-        ui.toast('Location is blocked. Allow it in your browser to see speed and maps.', 5000);
+        ui.toast('La ubicación está bloqueada. Permítela en Ajustes > Safari para ver la velocidad y el mapa.', 5000);
       } else if (this.status !== 'ok') {
         this.setStatus('searching');
       }
@@ -287,7 +295,7 @@
       gps.setStatus('sim');
       this.timer = setInterval(() => this.tick(), 1000);
       this.tick();
-      ui.toast('Simulated drive on. Pick a destination and press Start.');
+      ui.toast('Viaje simulado activado. Elige un destino y toca Iniciar.');
     },
     stop() {
       if (!this.active) return;
@@ -328,12 +336,12 @@
 
   // ------------------------------------------------------------------ weather
   const WMO = {
-    0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 48: 'Freezing fog',
-    51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle',
-    61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain',
-    71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
-    80: 'Showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers',
-    95: 'Thunderstorm', 96: 'Thunderstorm, hail', 99: 'Thunderstorm, hail',
+    0: 'Despejado', 1: 'Mayormente despejado', 2: 'Parcialmente nublado', 3: 'Nublado', 45: 'Neblina', 48: 'Neblina helada',
+    51: 'Llovizna leve', 53: 'Llovizna', 55: 'Llovizna intensa', 56: 'Llovizna helada', 57: 'Llovizna helada',
+    61: 'Lluvia leve', 63: 'Lluvia', 65: 'Lluvia fuerte', 66: 'Lluvia helada', 67: 'Lluvia helada',
+    71: 'Nieve leve', 73: 'Nieve', 75: 'Nieve fuerte', 77: 'Granizo fino',
+    80: 'Chubascos', 81: 'Chubascos', 82: 'Chubascos fuertes', 85: 'Nevadas', 86: 'Nevadas',
+    95: 'Tormenta', 96: 'Tormenta con granizo', 99: 'Tormenta con granizo',
   };
   const weather = {
     data: null,
@@ -389,21 +397,23 @@
     describe: (code) => WMO[code] || 'Weather',
     sentence() {
       const d = this.data;
-      if (!d) return gps.pos ? "I don't have the weather yet." : 'I need your location to check the weather.';
-      return `It's ${Math.round(d.temp)} degrees and ${this.describe(d.code).toLowerCase()}, feels like ${Math.round(d.feels)}.`;
+      if (!d) return gps.pos ? 'Todavía no tengo el clima.' : 'Necesito tu ubicación para ver el clima.';
+      return `Hace ${Math.round(d.temp)} grados, ${this.describe(d.code).toLowerCase()}, con sensación térmica de ${Math.round(d.feels)}.`;
     },
   };
 
   // ------------------------------------------------------------------ turn instructions
-  const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
+  const ORD = ['', 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena'];
   function modWord(mod) {
     switch (mod) {
-      case 'slight left': return 'slightly left';
-      case 'slight right': return 'slightly right';
-      case 'sharp left': return 'sharp left';
-      case 'sharp right': return 'sharp right';
-      case 'uturn': return 'around';
-      default: return mod || 'straight';
+      case 'slight left': return 'levemente a la izquierda';
+      case 'slight right': return 'levemente a la derecha';
+      case 'sharp left': return 'cerrado a la izquierda';
+      case 'sharp right': return 'cerrado a la derecha';
+      case 'left': return 'a la izquierda';
+      case 'right': return 'a la derecha';
+      case 'uturn': return 'en U';
+      default: return 'recto';
     }
   }
   function instruction(s) {
@@ -411,43 +421,43 @@
     const type = m.type;
     const mod = m.modifier;
     const road = s.name || s.ref || '';
-    const onto = road ? ` onto ${road}` : '';
-    const side = mod && mod.includes('left') ? 'left' : mod && mod.includes('right') ? 'right' : '';
+    const onto = road ? ` por ${road}` : '';
+    const side = mod && mod.includes('left') ? 'a la izquierda' : mod && mod.includes('right') ? 'a la derecha' : '';
     switch (type) {
       case 'depart': {
         const dir = m.bearing_after != null ? COMPASS_WORDS[compass(m.bearing_after)] : '';
-        return `Head ${dir || 'out'}${road ? ` on ${road}` : ''}`;
+        return `Sal${dir ? ` hacia ${dir}` : ''}${road ? ` por ${road}` : ''}`;
       }
       case 'arrive':
-        return side ? `Arrive at your destination on the ${side}` : 'Arrive at your destination';
+        return side ? `Llegas a tu destino, ${side}` : 'Llegas a tu destino';
       case 'roundabout':
       case 'rotary':
-        return m.exit ? `At the roundabout, take the ${ORD[m.exit] || `number ${m.exit}`} exit${onto}` : `Enter the roundabout${onto}`;
+        return m.exit ? `En la redondela, toma la ${ORD[m.exit] || `salida número ${m.exit}`}${ORD[m.exit] ? ' salida' : ''}${onto}` : `Entra a la redondela${onto}`;
       case 'exit roundabout':
       case 'exit rotary':
-        return `Exit the roundabout${onto}`;
+        return `Sal de la redondela${onto}`;
       case 'merge':
-        return `Merge${side ? ` ${side}` : ''}${onto}`;
+        return `Incorpórate${side ? ` ${side}` : ''}${onto}`;
       case 'on ramp':
-        return `Take the ramp${side ? ` on the ${side}` : ''}${onto}`;
+        return `Toma la rampa${side ? ` ${side}` : ''}${onto}`;
       case 'off ramp':
-        return `Take the exit${side ? ` on the ${side}` : ''}${onto}`;
+        return `Toma la salida${side ? ` ${side}` : ''}${onto}`;
       case 'fork':
-        return `Keep ${side || 'straight'} at the fork${onto}`;
+        return `En la bifurcación, mantente ${side || 'recto'}${onto}`;
       case 'end of road':
-        return `At the end of the road, turn ${side || modWord(mod)}${onto}`;
+        return `Al final de la vía, gira ${side || modWord(mod)}${onto}`;
       case 'new name':
       case 'notification':
-        return `Continue${onto}`;
+        return `Continúa${onto}`;
       case 'continue':
-        if (!mod || mod === 'straight') return `Continue straight${onto}`;
-        if (mod === 'uturn') return `Make a U-turn${onto}`;
-        return `Keep ${modWord(mod)}${onto}`;
+        if (!mod || mod === 'straight') return `Sigue recto${onto}`;
+        if (mod === 'uturn') return `Da la vuelta en U${onto}`;
+        return `Mantente ${modWord(mod)}${onto}`;
       default: // 'turn' and anything new
-        if (mod === 'uturn') return `Make a U-turn${onto}`;
-        if (!mod || mod === 'straight') return `Continue straight${onto}`;
-        if (mod.startsWith('slight')) return `Bear ${side}${onto}`;
-        return `Turn ${modWord(mod)}${onto}`;
+        if (mod === 'uturn') return `Da la vuelta en U${onto}`;
+        if (!mod || mod === 'straight') return `Sigue recto${onto}`;
+        if (mod.startsWith('slight')) return `Gira levemente ${side}${onto}`;
+        return `Gira ${modWord(mod)}${onto}`;
     }
   }
   const MOD_ANGLE = { straight: 0, 'slight right': 45, right: 90, 'sharp right': 135, uturn: 180, 'sharp left': -135, left: -90, 'slight left': -45 };
@@ -509,7 +519,7 @@
         params.set('viewbox', [lon - 0.6, lat + 0.4, lon + 0.6, lat - 0.4].map((n) => n.toFixed(4)).join(','));
       }
       const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`);
-      if (!res.ok) throw new Error(`search failed (${res.status})`);
+      if (!res.ok) throw new Error(`la búsqueda falló (${res.status})`);
       const list = await res.json();
       return list.map((x) => {
         const parts = String(x.display_name || '').split(', ');
@@ -521,7 +531,7 @@
 
     async plan(dest, { start = false, reroute = false } = {}) {
       if (!gps.pos || gps.pos.lat == null) {
-        ui.toast('Waiting for your location. Allow location access or turn on Simulate a drive.', 4500);
+        ui.toast('Esperando tu ubicación. Permite el acceso a la ubicación o activa Simular un viaje.', 4500);
         return false;
       }
       if (this.routing) return false;
@@ -534,7 +544,7 @@
           + '?overview=full&geometries=geojson&steps=true';
         const res = await fetch(url);
         const j = await res.json().catch(() => ({}));
-        if (!res.ok || j.code !== 'Ok' || !j.routes || !j.routes.length) throw new Error(j.message || 'no route found');
+        if (!res.ok || j.code !== 'Ok' || !j.routes || !j.routes.length) throw new Error(j.message || 'no se encontró una ruta');
         this.dest = { name: dest.name, detail: dest.detail || '', lat: dest.lat, lon: dest.lon };
         this.route = buildRoute(j.routes[0]);
         this.progress = 0;
@@ -548,7 +558,7 @@
         if (start || reroute) this.start({ quiet: reroute });
         return true;
       } catch (e) {
-        ui.toast(`Couldn't get directions: ${e.message}`, 4500);
+        ui.toast(`No se pudo calcular la ruta: ${e.message}`, 4500);
         if (!reroute) bus.emit('route', this.route);
         return false;
       } finally {
@@ -561,7 +571,7 @@
       this.active = true;
       if (!quiet && state.settings.voiceGuidance) {
         const r = this.route;
-        speech.say(`Starting route to ${this.dest.name}. ${fmt.durationSpoken(r.duration)}, ${fmt.dist(r.total, true)}. ${r.steps[0] ? `${r.steps[0].text}.` : ''}`);
+        speech.say(`Iniciando ruta a ${this.dest.name}. ${fmt.durationSpoken(r.duration)}, ${fmt.dist(r.total, true)}. ${r.steps[0] ? `${r.steps[0].text}.` : ''}`);
       }
       wake.sync();
       bus.emit('nav');
@@ -614,8 +624,8 @@
       }
 
       if (this.active && this.offCount >= 3 && !this.routing && Date.now() - this.lastRouteAt > 12000) {
-        ui.toast('Rerouting…');
-        if (state.settings.voiceGuidance) speech.say('Rerouting.', { interrupt: true });
+        ui.toast('Recalculando ruta…');
+        if (state.settings.voiceGuidance) speech.say('Recalculando ruta.', { interrupt: true });
         this.plan(this.dest, { reroute: true });
         return;
       }
@@ -635,8 +645,8 @@
 
       if (this.active && (remaining < 25 || (!step && remaining < 60))) {
         const name = this.dest?.name;
-        if (state.settings.voiceGuidance) speech.say(`You have arrived${name ? ` at ${name}` : ''}.`, { interrupt: true });
-        ui.toast(`Arrived${name ? ` at ${name}` : ''}`);
+        if (state.settings.voiceGuidance) speech.say(`Has llegado${name ? ` a ${name}` : ' a tu destino'}.`, { interrupt: true });
+        ui.toast(`Llegaste${name ? ` a ${name}` : ''}`);
         this.stop({ arrived: true });
         return;
       }
@@ -659,16 +669,16 @@
       if (this.announced.has(key(stage))) return;
       for (const s of ['far', 'near', 'now']) { this.announced.add(key(s)); if (s === stage) break; }
 
-      let text = stage === 'now' ? step.text : `In ${fmt.dist(dist, true)}, ${lowerFirst(step.text)}`;
+      let text = stage === 'now' ? step.text : `En ${fmt.dist(dist, true)}, ${lowerFirst(step.text)}`;
       const then = this.route.steps[idx + 1];
-      if (stage === 'now' && then && then.at - step.at < 150) text += `, then ${lowerFirst(then.text)}`;
+      if (stage === 'now' && then && then.at - step.at < 150) text += `, y luego ${lowerFirst(then.text)}`;
       speech.say(`${text}.`, { interrupt: stage === 'now' });
     },
 
     etaSentence() {
       const u = this.lastUpdate;
-      if (!this.active || !u) return "You're not navigating right now.";
-      return `You'll arrive at ${fmt.time(u.arrival)}, in ${fmt.durationSpoken(u.remainingSec)}. ${fmt.dist(u.remaining, true)} to go.`;
+      if (!this.active || !u) return 'No estás navegando en este momento.';
+      return `Llegarás a las ${fmt.time(u.arrival)}, en ${fmt.durationSpoken(u.remainingSec)}. Faltan ${fmt.dist(u.remaining, true)}.`;
     },
   };
 
@@ -712,7 +722,7 @@
       } else if (!d.warned) {
         d.warned = true;
         map.getContainer().classList.add('tiles-failed');
-        ui.toast('Map images can’t load. Check your internet connection, or turn off content blockers for this site.', 7000);
+        ui.toast('El mapa no carga. Revisa tu conexión a internet o desactiva los bloqueadores de contenido.', 7000);
       }
     });
     return layer;
@@ -871,7 +881,7 @@
     audio: new Audio(),
     library: [],
     list: 'library',
-    shownList: 'library',
+    shownList: 'deezer',
     index: -1,
     current: null,
     ducked: false,
@@ -880,8 +890,8 @@
       a.preload = 'metadata';
       ['play', 'pause', 'loadedmetadata'].forEach((ev) => a.addEventListener(ev, () => bus.emit('media')));
       a.addEventListener('timeupdate', () => bus.emit('media-time'));
-      a.addEventListener('ended', () => { if (this.current?.kind === 'file') this.next(); });
-      a.addEventListener('error', () => { if (this.current) ui.toast(`Couldn't play “${this.current.title}”.`); });
+      a.addEventListener('ended', () => { if (this.current?.kind === 'file' || this.current?.kind === 'deezer') this.next(); });
+      a.addEventListener('error', () => { if (this.current) ui.toast(`No se pudo reproducir “${this.current.title}”.`); });
       if ('mediaSession' in navigator) {
         const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) { /* unsupported */ } };
         set('play', () => this.play());
@@ -892,11 +902,12 @@
       }
     },
     items(list = this.list) {
+      if (list === 'deezer') return deezer.tracks;
       if (list === 'radio') return state.stations.map((s) => ({ id: s.id, title: s.name, artist: 'Radio', src: s.url, kind: 'radio' }));
       if (list === 'youtube') {
         return state.youtube.map((y) => ({
           id: y.id, title: y.name, kind: 'youtube', yt: y,
-          artist: y.kind === 'playlist' ? 'YouTube Music playlist' : 'YouTube Music',
+          artist: y.kind === 'playlist' ? 'Playlist de YouTube Music' : 'YouTube Music',
         }));
       }
       return this.library;
@@ -918,22 +929,22 @@
       }
       yt.hide();
       this.audio.src = it.src;
-      this.audio.play().catch((e) => { if (e.name !== 'AbortError') ui.toast('Tap play to start audio.'); });
+      this.audio.play().catch((e) => { if (e.name !== 'AbortError') ui.toast('Toca reproducir para empezar.'); });
       if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.artist, album: 'DriveDeck' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.artist, album: it.kind === 'deezer' ? 'Deezer · vista previa' : 'G01', artwork: it.cover ? [{ src: it.cover, sizes: '250x250', type: 'image/jpeg' }] : [] });
       }
       bus.emit('media');
     },
     play() {
       if (!this.current) {
-        for (const list of [this.shownList, 'library', 'radio', 'youtube']) {
+        for (const list of [this.shownList, 'deezer', 'library', 'radio', 'youtube']) {
           if (this.items(list).length) { this.playItem(list, 0); return; }
         }
-        ui.toast('Add music, a radio station or a YouTube Music link first.');
+        ui.toast('Primero elige una canción en Deezer o agrega una emisora.');
         return;
       }
       if (this.isYouTube()) { yt.play(); return; }
-      this.audio.play().catch(() => ui.toast('Tap play to start audio.'));
+      this.audio.play().catch(() => ui.toast('Toca reproducir para empezar.'));
     },
     pause() { if (this.isYouTube()) yt.pause(); else this.audio.pause(); },
     toggle() { if (this.isPlaying()) this.pause(); else this.play(); },
@@ -954,10 +965,10 @@
       let added = 0;
       for (const f of files) {
         if (!(f.type || '').startsWith('audio/') && !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(f.name)) continue;
-        this.library.push({ id: uid(), title: f.name.replace(/\.[^.]+$/, ''), artist: 'On this device', src: URL.createObjectURL(f), kind: 'file' });
+        this.library.push({ id: uid(), title: f.name.replace(/\.[^.]+$/, ''), artist: 'En este dispositivo', src: URL.createObjectURL(f), kind: 'file' });
         added++;
       }
-      ui.toast(added ? `Added ${added} track${added === 1 ? '' : 's'}.` : 'No audio files found in that selection.');
+      ui.toast(added ? `Se ${added === 1 ? 'agregó' : 'agregaron'} ${added} ${added === 1 ? 'canción' : 'canciones'}.` : 'No hay archivos de audio en esa selección.');
       bus.emit('media');
     },
     removeItem(list, id) {
@@ -978,18 +989,124 @@
       bus.emit('media');
     },
     playByVoice(q, reply) {
-      const needle = q.toLowerCase().replace(/^(?:the|some|my)\s+/, '').replace(/\s+(?:station|radio)$/, '');
+      const needle = q.toLowerCase().replace(/^(?:the|some|my|la|el|mi|una|un)\s+/, '').replace(/\s+(?:station|radio|emisora)$/, '');
       for (const list of ['radio', 'library', 'youtube']) {
         const i = this.items(list).findIndex((x) => x.title.toLowerCase().includes(needle));
         if (i >= 0) { this.playItem(list, i); return; }
       }
-      reply(`I couldn't find ${q} in your music or radio stations.`);
+      if (navigator.onLine) {
+        deezer.call('search', { q, limit: 10 }).then((d) => {
+          const t = (d.data || []).filter((x) => x.preview).map((x) => deezer.mapTrack(x));
+          if (!t.length) { reply(`No encontré ${q}.`); return; }
+          deezer.view = 'search'; deezer.title = `Resultados para “${q}”`; deezer.tracks = t; deezer.loaded = true; deezer.msg = '';
+          this.shownList = 'deezer'; this.playItem('deezer', 0);
+        }).catch(() => reply(`No encontré ${q}.`));
+        return;
+      }
+      reply(`No encontré ${q} en tu música ni en tus emisoras.`);
     },
     duck(on) {
       if (on === this.ducked) return;
       this.ducked = on;
       this.audio.volume = on ? 0.25 : 1;
       yt.setVolume(on ? 25 : 100);
+    },
+  };
+
+  // ------------------------------------------------------------------ Deezer
+  // Catálogo público de Deezer (sin clave). Las canciones suenan aquí como vista previa de 30 s;
+  // la canción completa se abre en la app de Deezer.
+  const deezer = {
+    view: 'top-ec', tracks: [], playlists: [], genres: [], title: '', msg: '', loading: false, loaded: false, seq: 0,
+    call(path, params = {}) {
+      return new Promise((resolve, reject) => {
+        const cb = `__dz${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+        const q = new URLSearchParams({ ...params, output: 'jsonp', callback: cb });
+        const sc = document.createElement('script');
+        const done = () => { delete window[cb]; sc.remove(); clearTimeout(to); };
+        const to = setTimeout(() => { done(); reject(new Error('timeout')); }, 10000);
+        window[cb] = (d) => { done(); if (d && d.error) reject(new Error(d.error.message || 'error')); else resolve(d); };
+        sc.onerror = () => { done(); reject(new Error('net')); };
+        sc.src = `https://api.deezer.com/${path}?${q}`;
+        document.head.appendChild(sc);
+      });
+    },
+    mapTrack(t) {
+      return { id: `dz${t.id}`, dzId: t.id, title: t.title_short || t.title, artist: t.artist?.name || '', src: t.preview,
+        cover: t.album?.cover_medium || t.album?.cover || '', kind: 'deezer' };
+    },
+    async show(view, arg) {
+      this.view = view; this.msg = ''; this.loading = true; const my = ++this.seq;
+      $$('#dzChips [data-dz-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.dzView === view));
+      this.render();
+      try {
+        if (view === 'top-ec') {
+          let pl = null;
+          const r = await this.call('search/playlist', { q: 'Top Ecuador', limit: 15 });
+          pl = (r.data || []).find((x) => /^top ecuador/i.test(x.title) && /deezer/i.test(x.user?.name || '')) || (r.data || []).find((x) => /top ecuador/i.test(x.title));
+          if (!pl) throw new Error('nf');
+          const t = await this.call(`playlist/${pl.id}/tracks`, { limit: 50 });
+          this.title = pl.title; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
+        } else if (view === 'top-world') {
+          const t = await this.call('chart/0/tracks', { limit: 50 });
+          this.title = 'Lo más escuchado en el mundo'; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
+        } else if (view === 'playlists') {
+          const r = await this.call('chart/0/playlists', { limit: 30 });
+          this.title = 'Playlists destacadas'; this.playlists = r.data || [];
+        } else if (view === 'genres') {
+          const r = await this.call('genre');
+          this.title = 'Elige un género'; this.genres = (r.data || []).filter((g) => g.id !== 0);
+        } else if (view === 'genre') {
+          const t = await this.call(`chart/${arg.id}/tracks`, { limit: 50 });
+          this.title = `Top ${arg.name}`; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
+        } else if (view === 'playlist') {
+          const t = await this.call(`playlist/${arg.id}/tracks`, { limit: 80 });
+          this.title = arg.title; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
+        } else if (view === 'search') {
+          const t = await this.call('search', { q: arg, limit: 50 });
+          this.title = `Resultados para “${arg}”`; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
+          if (!this.tracks.length) this.msg = 'No encontré canciones con esa búsqueda.';
+        }
+        this.loaded = true;
+      } catch (e) {
+        if (my !== this.seq) return;
+        this.msg = navigator.onLine ? 'Deezer no respondió. Intenta otra vez en un momento.' : 'Sin conexión a internet. Deezer necesita internet.';
+      }
+      if (my !== this.seq) return;
+      this.loading = false; this.render();
+    },
+    render() {
+      const ul = $('#dzList'); if (!ul) return;
+      $('#dzTitle').textContent = this.loading ? 'Cargando…' : this.title;
+      if (this.loading) { ul.innerHTML = ''; return; }
+      if (this.msg) { ul.innerHTML = `<li class="dz-msg">${esc(this.msg)}</li>`; return; }
+      if (this.view === 'genres') {
+        ul.innerHTML = `<li><div class="dz-genres">${this.genres.map((g, i) => `<button class="dz-genre" data-dz-genre="${i}" style="background-image:url('${esc(g.picture_medium)}')"><span>${esc(g.name)}</span></button>`).join('')}</div></li>`;
+        return;
+      }
+      if (this.view === 'playlists') {
+        ul.innerHTML = this.playlists.map((p, i) => `<li class="dz-row"><img class="dz-cover" src="${esc(p.picture_medium)}" alt="" loading="lazy">
+          <button class="dz-text" data-dz-pl="${i}"><b>${esc(p.title)}</b><span>${p.nb_tracks ? `${p.nb_tracks} canciones` : 'Playlist'}</span></button>
+          <a class="dz-btn dz-go" href="deezer://www.deezer.com/playlist/${p.id}">Deezer ↗</a></li>`).join('');
+        return;
+      }
+      const cur = media.current;
+      ul.innerHTML = this.tracks.map((t, i) => `<li class="dz-row${cur && cur.id === t.id ? ' is-current' : ''}"><span class="dz-n">${i + 1}</span>
+        <img class="dz-cover" src="${esc(t.cover)}" alt="" loading="lazy">
+        <button class="dz-text" data-dz-play="${i}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>
+        <button class="dz-btn" data-dz-play="${i}" aria-label="Escuchar vista previa de ${esc(t.title)}">▶ 30 s</button>
+        <a class="dz-btn dz-go" href="deezer://www.deezer.com/track/${t.dzId}" aria-label="Abrir ${esc(t.title)} en Deezer">Deezer ↗</a></li>`).join('');
+    },
+    bind() {
+      $('#dzChips').addEventListener('click', (e) => { const b = e.target.closest('[data-dz-view]'); if (b) this.show(b.dataset.dzView); });
+      $('#dzSearch').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#dzQuery').value.trim(); if (q) { $('#dzQuery').blur(); this.show('search', q); } });
+      $('#dzList').addEventListener('click', (e) => {
+        const p = e.target.closest('[data-dz-play]'); if (p) { media.shownList = 'deezer'; media.playItem('deezer', Number(p.dataset.dzPlay)); return; }
+        const g = e.target.closest('[data-dz-genre]'); if (g) { this.show('genre', this.genres[Number(g.dataset.dzGenre)]); return; }
+        const pl = e.target.closest('[data-dz-pl]'); if (pl) this.show('playlist', this.playlists[Number(pl.dataset.dzPl)]);
+      });
+      $('#homeExplore').addEventListener('click', () => { media.shownList = 'deezer'; ui.show('music'); renderMedia(); });
+      bus.on('media', () => { if (media.shownList === 'deezer' && !this.loading) this.render(); });
     },
   };
 
@@ -1075,7 +1192,7 @@
             this.nudgeIfStuck();
           },
           onStateChange: (e) => { this.state = e.data; this.refreshTitle(); bus.emit('media'); },
-          onError: () => ui.toast('That YouTube item can’t play here. It may be private, or its owner only allows it on YouTube.', 6000),
+          onError: () => ui.toast('Ese contenido de YouTube no se puede reproducir aquí. Puede ser privado o su dueño solo lo permite en YouTube.', 6000),
         },
       };
       if (y.kind === 'video') opts.videoId = y.v;
@@ -1111,14 +1228,14 @@
       dock.appendChild(f);
       requestAnimationFrame(() => ytDock.place());
       bus.emit('media');
-      ui.toast('Tap ▶ on the video to play. Use the video’s own buttons to pause or skip.', 6000);
+      ui.toast('Toca ▶ en el video para reproducir. Usa los botones del video para pausar o saltar.', 6000);
     },
     // iPad/iPhone only start sound after a tap on the video itself the first time.
     nudgeIfStuck() {
       setTimeout(() => {
         if (!this.nudged && media.isYouTube() && !this.isPlaying()) {
           this.nudged = true;
-          ui.toast('Tap ▶ on the video to start it. After that, DriveDeck’s buttons work too.', 6000);
+          ui.toast('Toca ▶ en el video para empezar. Después también funcionan los botones de la app.', 6000);
         }
       }, 2500);
     },
@@ -1135,9 +1252,9 @@
     },
     isPlaying() { return !this.fallback && (this.state === 1 || this.state === 3); }, // playing or buffering
     control(fn) {
-      if (this.fallback) { ui.toast('Use the buttons on the video for this one.'); return; }
+      if (this.fallback) { ui.toast('Para este usa los botones del video.'); return; }
       if (this.ready) fn(this.player);
-      else ui.toast('YouTube is still loading…');
+      else ui.toast('YouTube todavía está cargando…');
     },
     play() { this.control((p) => p.playVideo()); },
     pause() { this.control((p) => p.pauseVideo()); },
@@ -1185,22 +1302,22 @@
       if (n) openLink(`sms:${n}`);
     },
     find(q) {
-      const needle = q.toLowerCase().replace(/^(?:my|the)\s+/, '').trim();
+      const needle = q.toLowerCase().replace(/^(?:my|the|mi|a|al|la|el)\s+/, '').trim();
       return state.favorites.find((f) => f.name.toLowerCase() === needle)
         || state.favorites.find((f) => f.name.toLowerCase().includes(needle) || needle.includes(f.name.toLowerCase()));
     },
     callByVoice(q, reply) {
       const digits = q.replace(/[^\d+]/g, '');
-      if (digits.length >= 3) { reply(`Calling ${digits.split('').join(' ')}.`); this.call(digits); return; }
+      if (digits.length >= 3) { reply(`Llamando al ${digits.split('').join(' ')}.`); this.call(digits); return; }
       const f = this.find(q);
-      if (!f) { reply(`I couldn't find ${q} in your favorites.`); return; }
-      reply(`Calling ${f.name}.`);
+      if (!f) { reply(`No encontré a ${q} en tus favoritos.`); return; }
+      reply(`Llamando a ${f.name}.`);
       setTimeout(() => this.call(f.number, f.name), 900);
     },
     textByVoice(q, reply) {
       const f = this.find(q);
-      if (!f) { reply(`I couldn't find ${q} in your favorites.`); return; }
-      reply(`Opening a message to ${f.name}.`);
+      if (!f) { reply(`No encontré a ${q} en tus favoritos.`); return; }
+      reply(`Abriendo un mensaje para ${f.name}.`);
       this.text(f.number);
     },
   };
@@ -1264,7 +1381,7 @@
   };
 
   // ------------------------------------------------------------------ voice commands
-  const VIEW_ALIASES = { car: 'car', vehicle: 'car', home: 'home', map: 'map', maps: 'map', navigation: 'map', music: 'music', audio: 'music', radio: 'music', phone: 'phone', settings: 'settings', setup: 'settings', game: 'game', games: 'game', gridlock: 'game' };
+  const VIEW_ALIASES = { auto: 'car', carro: 'car', vehiculo: 'car', inicio: 'home', mapa: 'map', mapas: 'map', navegacion: 'map', musica: 'music', deezer: 'music', telefono: 'phone', ajustes: 'settings', configuracion: 'settings', juego: 'game', juegos: 'game', car: 'car', vehicle: 'car', home: 'home', map: 'map', maps: 'map', navigation: 'map', music: 'music', audio: 'music', radio: 'music', phone: 'phone', settings: 'settings', setup: 'settings', game: 'game', games: 'game', gridlock: 'game' };
 
   const commands = {
     reply(msg) {
@@ -1273,49 +1390,56 @@
     },
     async run(raw) {
       const reply = (m) => this.reply(m);
-      const text = raw.toLowerCase().replace(/[.!?,]+$/g, '').replace(/\s+/g, ' ').trim();
+      // minúsculas y sin tildes para comparar más fácil
+      const text = raw.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.!?,¡¿]+/g, '').replace(/\s+/g, ' ').trim();
+      const orig = raw.replace(/[.!?¡¿]+$/g, '').trim();
       let m;
       if (!text) return;
+      const tail = (re) => { const r = orig.match(re); return r ? r[r.length - 1].trim() : ''; };
 
-      if ((m = text.match(/^(?:open|show|go to|switch to)(?: the| my)? (car|vehicle|home|maps?|navigation|music|audio|radio|phone|settings|setup|games?|gridlock)(?: (?:screen|app|page))?$/))) {
-        ui.show(VIEW_ALIASES[m[1]]);
+      if ((m = text.match(/^(?:abre|abrir|muestra|mostrar|ve a|ir a|cambia a)(?: el| la| los| las| mi| mis)? (auto|carro|vehiculo|inicio|mapa|mapas|navegacion|musica|audio|radio|deezer|telefono|ajustes|configuracion|juego|juegos)$/))) {
+        ui.show(VIEW_ALIASES[m[1]] || 'home');
+        if (m[1] === 'deezer') { media.shownList = 'deezer'; renderMedia(); }
         return;
       }
-      if (/^(?:play|start)(?: a| the)? (?:game|gridlock)$/.test(text)) {
+      if (/^(?:abre|abrir|juega|jugar|quiero jugar)(?: un| el)? juego$/.test(text)) {
         ui.show('game');
-        if (safety.locked()) reply('Gridlock waits until you’ve stopped. A passenger can play with Passenger mode on.');
+        if (safety.locked()) reply('El juego espera a que te detengas. Un pasajero puede jugar con el Modo pasajero.');
         return;
       }
-      if (/^(?:stop|cancel|end|exit|quit) (?:the )?(?:navigation|navigating|route|directions|guidance)$/.test(text)) {
-        if (nav.route) { nav.stop(); reply('Navigation ended.'); } else reply("You're not navigating right now.");
+      if (/^(?:termina|terminar|cancela|cancelar|deten|detener|para|parar|finaliza|finalizar|sal de)(?: la| el)? (?:navegacion|ruta|guia|indicaciones)$/.test(text)) {
+        if (nav.route) { nav.stop(); reply('Navegación terminada.'); } else reply('No estás navegando en este momento.');
         return;
       }
-      if (/(how far|how long|\beta\b|when will (?:i|we) (?:arrive|get there)|arrival time)/.test(text)) { reply(nav.etaSentence()); return; }
-      if ((m = text.match(/^(?:navigate|directions|drive|take me|go|get me|route|head)(?: me)?(?: (?:to|towards))? (.+)$/))) {
-        await this.navigateTo(m[1]);
-        return;
+      if (/(cuanto falta|cuanto me falta|a que hora llego|a que hora llegamos|cuando llego|cuando llegamos|tiempo de llegada|cuanto tiempo falta)/.test(text)) { reply(nav.etaSentence()); return; }
+      if (/^(?:llevame|llevanos|navega|navegar|vamos|ir|ve|guiame|como llego|ruta)(?: hacia| a| al| hasta)? /.test(text)) {
+        const t = tail(/^(?:ll[eé]vame|ll[eé]vanos|navega|navegar|vamos|ir|ve|gu[ií]ame|c[oó]mo llego|ruta)(?:\s+(?:hacia|a|al|hasta))?\s+(.+)$/i);
+        if (t) { await this.navigateTo(t); return; }
       }
-      if ((m = text.match(/^(?:call|phone|dial|ring) (.+)$/))) { phone.callByVoice(m[1], reply); return; }
-      if ((m = text.match(/^(?:text|message|send a (?:message|text) to) (.+)$/))) { phone.textByVoice(m[1], reply); return; }
-      if (/^(?:pause|stop|mute)(?: (?:the )?(?:music|audio|radio|song|playing|playback))?$/.test(text)) { media.pause(); return; }
-      if (/^(?:next|skip)(?: (?:song|track|station))?$/.test(text)) { media.next(); return; }
-      if (/^(?:previous|back|go back)(?: (?:song|track|station))?$/.test(text)) { media.prev(); return; }
-      if (/^(?:play|resume|unpause)(?: (?:the )?(?:music|audio|radio|something))?$/.test(text)) { media.play(); return; }
-      if ((m = text.match(/^play (.+)$/))) { media.playByVoice(m[1], reply); return; }
-      if (/(my car|service|\bmot\b|inspection|insurance|mileage|tyre|tire)/.test(text)) { reply(carSentence()); return; }
-      if (/(weather|temperature|outside|raining|snowing|cold|hot)/.test(text)) { reply(weather.sentence()); return; }
-      if (/(what time|the time|what's the time)/.test(text)) { reply(`It's ${fmt.time(new Date())}.`); return; }
-      if (/(how fast|my speed|what speed)/.test(text)) { reply(`You're doing ${fmt.speed(gps.pos?.speed)} ${imperial() ? 'miles per hour' : 'kilometers per hour'}.`); return; }
-      if (/(night|dark) (?:mode|theme)/.test(text)) { setSetting('theme', 'night'); reply('Night mode on.'); return; }
-      if (/(day|light) (?:mode|theme)/.test(text)) { setSetting('theme', 'day'); reply('Day mode on.'); return; }
-      reply(`Sorry, I didn't get “${raw}”. Try “navigate to…”, “play”, “call…”, or “what's the weather”.`);
+      if (/^(?:llama|llamar|marca|marcar|telefonea)(?: a)? /.test(text)) { phone.callByVoice(tail(/^(?:llama|llamar|marca|marcar|telefonea)(?:\s+a)?\s+(.+)$/i), reply); return; }
+      if (/^(?:(?:envia|enviar|manda|mandar|escribe|escribir)(?:le)?(?: un)? (?:mensaje|texto)? ?a) /.test(text)) { phone.textByVoice(tail(/\s+a\s+(.+)$/i), reply); return; }
+      if (/^(?:pausa|pausar|deten|detener|para|parar|silencio|calla|apaga)(?: la| el)?(?: musica| audio| radio| cancion)?$/.test(text)) { media.pause(); return; }
+      if (/^(?:siguiente|salta|saltar|otra|proxima|cambia)(?: cancion| tema| emisora)?$/.test(text)) { media.next(); return; }
+      if (/^(?:anterior|atras|regresa|vuelve)(?: cancion| tema| emisora)?$/.test(text)) { media.prev(); return; }
+      if (/^(?:reproduce|reproducir|play|continua|continuar|sigue|seguir|pon musica|pon algo|dale)(?: la| el)?(?: musica| audio| radio| cancion)?$/.test(text)) { media.play(); return; }
+      if (/^(?:pon|ponme|reproduce|reproducir|toca|busca|escuchar|quiero escuchar) /.test(text)) {
+        media.playByVoice(tail(/^(?:pon|ponme|reproduce|reproducir|toca|busca|escuchar|quiero escuchar)\s+(?:la |el |a |una |un )?(.+)$/i), reply); return;
+      }
+      if (/(mi auto|mi carro|mantenimiento|revision|rtv|seguro|soat|kilometraje|llantas|matricula)/.test(text)) { reply(carSentence()); return; }
+      if (/(clima|tiempo hace|temperatura|afuera|llueve|lluvia|lloviendo|frio|calor)/.test(text)) { reply(weather.sentence()); return; }
+      if (/(que hora|la hora)/.test(text)) { reply(`Son las ${fmt.time(new Date())}`.replace(/\.?$/, '.')); return; }
+      if (/(que velocidad|a cuanto voy|mi velocidad|que tan rapido)/.test(text)) { reply(`Vas a ${fmt.speed(gps.pos?.speed)} ${imperial() ? 'millas por hora' : 'kilómetros por hora'}.`); return; }
+      if (/modo (?:noche|nocturno|oscuro)/.test(text)) { setSetting('theme', 'night'); reply('Modo noche activado.'); return; }
+      if (/modo (?:dia|claro)/.test(text)) { setSetting('theme', 'day'); reply('Modo día activado.'); return; }
+      reply(`No entendí “${raw}”. Prueba “llévame a…”, “pon…”, “llamar a…” o “¿cómo está el clima?”.`);
     },
     async navigateTo(target) {
-      const t = target.replace(/^(?:the|a)\s+/, '').trim();
-      const placeKey = /^(?:home|my house|my home|house)$/.test(t) ? 'home' : /^(?:work|the office|office|my work|my office)$/.test(t) ? 'work' : null;
+      const t = target.replace(/^(?:the|a|la|el|al)\s+/i, '').trim();
+      const tn = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const placeKey = /^(?:home|casa|mi casa|la casa|hogar|mi hogar)$/.test(tn) ? 'home' : /^(?:work|trabajo|mi trabajo|el trabajo|oficina|la oficina|mi oficina)$/.test(tn) ? 'work' : null;
       if (placeKey) {
         const place = state.places[placeKey];
-        if (!place) { this.reply(`Your ${placeKey} address isn't set. Find it on the map and tap Save as ${placeKey === 'home' ? 'Home' : 'Work'}.`); return; }
+        if (!place) { this.reply(`Aún no guardaste la dirección de tu ${placeKey === 'home' ? 'casa' : 'trabajo'}. Búscala en el mapa y toca Guardar como ${placeKey === 'home' ? 'Casa' : 'Trabajo'}.`); return; }
         await nav.plan(place, { start: true });
         return;
       }
@@ -1323,10 +1447,10 @@
       if (recent) { await nav.plan(recent, { start: true }); return; }
       try {
         const results = await nav.search(t);
-        if (!results.length) { this.reply(`I couldn't find ${target}.`); return; }
+        if (!results.length) { this.reply(`No encontré ${target}.`); return; }
         await nav.plan(results[0], { start: true });
       } catch (e) {
-        this.reply(`Search isn't working right now: ${e.message}.`);
+        this.reply(`La búsqueda no funciona ahora: ${e.message}.`);
       }
     },
   };
@@ -1339,7 +1463,7 @@
       $('#voice').hidden = false;
       $('#voiceInput').value = '';
       if (this.SR) this.listen();
-      else this.setText(speech.supported ? 'Voice input isn’t supported here. Type a command below.' : 'Type a command below.');
+      else this.setText(speech.supported ? 'Aquí no se puede usar la voz. Escribe un comando abajo.' : 'Escribe un comando abajo.');
     },
     close() {
       const rec = this.rec;
@@ -1358,7 +1482,7 @@
       if (speech.supported) speechSynthesis.cancel();
       const rec = new this.SR();
       this.rec = rec;
-      rec.lang = navigator.language || 'en-US';
+      rec.lang = 'es-EC';
       rec.interimResults = true;
       rec.continuous = false;
       rec.maxAlternatives = 1;
@@ -1369,12 +1493,12 @@
           const r = e.results[i];
           if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
         }
-        this.setText(finalText || interim || 'Listening…');
+        this.setText(finalText || interim || 'Escuchando…');
       };
       rec.onerror = (e) => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') this.setText('Microphone access is blocked. Type a command instead.');
-        else if (e.error === 'no-speech') this.setText("I didn't hear anything. Tap the mic to try again.");
-        else if (e.error !== 'aborted') this.setText(`Voice error: ${e.error}`);
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') this.setText('El micrófono está bloqueado. Escribe el comando.');
+        else if (e.error === 'no-speech') this.setText('No escuché nada. Toca el micrófono para intentar de nuevo.');
+        else if (e.error !== 'aborted') this.setText(`Error de voz: ${e.error}`);
       };
       rec.onend = () => {
         if (this.rec !== rec) return;
@@ -1390,9 +1514,9 @@
         rec.start();
         this.listening = true;
         this.setListening(true);
-        this.setText('Listening…');
+        this.setText('Escuchando…');
       } catch (e) {
-        this.setText('Couldn’t start the microphone. Type a command below.');
+        this.setText('No se pudo iniciar el micrófono. Escribe un comando abajo.');
       }
     },
   };
@@ -1430,17 +1554,17 @@
   }
 
   // ================================================================== RENDERING
-  const clockFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+  const clockFmt = new Intl.DateTimeFormat('es-EC', { hour: 'numeric', minute: '2-digit' });
   function renderClock() {
     const parts = clockFmt.formatToParts(new Date());
     const period = parts.filter((x) => x.type === 'dayPeriod').map((x) => x.value).join('');
     const main = parts.filter((x) => x.type !== 'dayPeriod').map((x) => x.value).join('').trim();
     $('#railClock').innerHTML = `${esc(main)}${period ? `<small>${esc(period)}</small>` : ''}`;
     $('#heroClock').innerHTML = `${esc(main)}${period ? `<small>${esc(period)}</small>` : ''}`;
-    $('#heroDate').textContent = new Date().toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+    $('#heroDate').textContent = (d => d.charAt(0).toUpperCase() + d.slice(1))(new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' }));
   }
 
-  const GPS_LABEL = { idle: 'GPS off', searching: 'GPS…', ok: 'GPS', denied: 'No GPS', unsupported: 'No GPS', sim: 'Sim GPS' };
+  const GPS_LABEL = { idle: 'GPS apagado', searching: 'GPS…', ok: 'GPS', denied: 'Sin GPS', unsupported: 'Sin GPS', sim: 'GPS simulado' };
   function renderGpsStatus() {
     const chip = $('#gpsChip');
     chip.dataset.state = gps.status;
@@ -1453,7 +1577,7 @@
     const on = navigator.onLine !== false;
     const chip = $('#netChip');
     chip.dataset.state = on ? 'ok' : 'offline';
-    chip.querySelector('span').textContent = on ? 'Online' : 'Offline';
+    chip.querySelector('span').textContent = on ? 'En línea' : 'Sin conexión';
   }
 
   function renderSpeed() {
@@ -1461,10 +1585,10 @@
     $('#speedVal').textContent = fmt.speed(p?.speed);
     $('#speedUnit').textContent = fmt.speedUnit();
     $('#headingVal').textContent = p?.heading != null ? `${compass(p.heading)} · ` : '';
-    let acc = 'Waiting for GPS…';
-    if (gps.status === 'denied') acc = 'Location blocked';
-    else if (gps.status === 'unsupported') acc = 'No GPS on this device';
-    else if (gps.status === 'sim') acc = 'Simulated position';
+    let acc = 'Esperando GPS…';
+    if (gps.status === 'denied') acc = 'Ubicación bloqueada';
+    else if (gps.status === 'unsupported') acc = 'Este dispositivo no tiene GPS';
+    else if (gps.status === 'sim') acc = 'Posición simulada';
     else if (p?.accuracy != null) acc = `Accuracy ±${fmt.accuracy(p.accuracy)}`;
     $('#gpsAccuracy').textContent = acc;
     const trip = imperial() ? gps.trip / 1609.344 : gps.trip / 1000;
@@ -1472,7 +1596,7 @@
   }
 
   function destButton(kind, place, iconName, title) {
-    const sub = place ? (place.detail || place.name) : 'Tap to set';
+    const sub = place ? (place.detail || place.name) : 'Toca para definir';
     return `<button class="dest" data-dest="${kind}">${icon(iconName)}<span class="dest-text"><span class="dest-name">${esc(title)}</span><span class="dest-sub">${esc(sub)}</span></span></button>`;
   }
 
@@ -1490,7 +1614,7 @@
           </div>
         </div>`;
     } else {
-      box.innerHTML = '<div class="nav-title">Navigate</div><div class="nav-sub">Where to?</div>';
+      box.innerHTML = '<div class="nav-title">Navegar</div><div class="nav-sub">¿A dónde vamos?</div>';
     }
     renderQuick();
   }
@@ -1503,8 +1627,8 @@
     box.hidden = hide;
     if (hide) return;
     const parts = [
-      destButton('home', state.places.home, 'home', 'Home'),
-      destButton('work', state.places.work, 'work', 'Work'),
+      destButton('home', state.places.home, 'home', 'Casa'),
+      destButton('work', state.places.work, 'work', 'Trabajo'),
     ];
     state.recents.slice(0, 4).forEach((d, i) => {
       parts.push(`<button class="dest" data-dest="recent:${i}">${icon('clock')}<span class="dest-text"><span class="dest-name">${esc(d.name)}</span><span class="dest-sub">${esc(d.detail || '')}</span></span></button>`);
@@ -1522,11 +1646,11 @@
     use.setAttribute('href', `#i-${ic.name}`);
     $('#guideIcon').style.transform = `rotate(${ic.rot}deg)`;
     $('#guideDist').textContent = u ? fmt.dist(u.dist) : '–';
-    $('#guideText').textContent = u?.step?.text || 'Starting route…';
+    $('#guideText').textContent = u?.step?.text || 'Iniciando ruta…';
     const then = $('#guideThen');
     if (u?.then && u.step && u.then.at - u.step.at < 400) {
       then.hidden = false;
-      then.textContent = `Then ${lowerFirst(u.then.text)}`;
+      then.textContent = `Luego ${lowerFirst(u.then.text)}`;
     } else {
       then.hidden = true;
     }
@@ -1543,9 +1667,9 @@
     card.hidden = false;
     $('#routeName').textContent = nav.dest.name;
     const arrive = new Date(Date.now() + (nav.lastUpdate?.remainingSec ?? r.duration) * 1000);
-    $('#routeMeta').textContent = `${fmt.duration(nav.lastUpdate?.remainingSec ?? r.duration)} · ${fmt.dist(nav.lastUpdate?.remaining ?? r.total)} · arrive ${fmt.time(arrive)}`;
+    $('#routeMeta').textContent = `${fmt.duration(nav.lastUpdate?.remainingSec ?? r.duration)} · ${fmt.dist(nav.lastUpdate?.remaining ?? r.total)} · llegada ${fmt.time(arrive)}`;
     const start = $('#routeStart');
-    start.textContent = nav.active ? 'End route' : 'Start';
+    start.textContent = nav.active ? 'Terminar ruta' : 'Iniciar';
     start.classList.toggle('btn-go', !nav.active);
     start.classList.toggle('btn-danger', nav.active);
     const { lat, lon } = nav.dest;
@@ -1560,7 +1684,7 @@
     if (!list && !message) { ul.hidden = true; ul.innerHTML = ''; return; }
     ul.hidden = false;
     if (message) { ul.innerHTML = `<li class="r-empty">${esc(message)}</li>`; return; }
-    if (!list.length) { ul.innerHTML = '<li class="r-empty">No places found. Try adding a town or postcode.</li>'; return; }
+    if (!list.length) { ul.innerHTML = '<li class="r-empty">No encontré lugares. Prueba agregando la ciudad.</li>'; return; }
     ul.innerHTML = list.map((r, i) => {
       const d = gps.pos?.lat != null ? fmt.dist(haversine([gps.pos.lat, gps.pos.lon], [r.lat, r.lon])) : '';
       return `<li><button data-result="${i}">${icon('pin')}<span class="r-text"><span class="r-name">${esc(r.name)}</span><span class="r-sub">${esc(r.detail)}</span></span><span class="r-dist">${d}</span></button></li>`;
@@ -1569,10 +1693,12 @@
 
   function artFor(item) {
     if (!item) return icon('music');
+    if (item.cover) return `<img src="${esc(item.cover)}" alt="">`;
     return esc((item.title.trim()[0] || '♪').toUpperCase());
   }
   function artColor(item) {
     if (!item) return '';
+    if (item.cover) return '#000';
     let h = 0;
     for (const c of item.title) h = (h * 31 + c.charCodeAt(0)) % 360;
     return `linear-gradient(135deg, hsl(${h} 65% 45%), hsl(${(h + 50) % 360} 70% 30%))`;
@@ -1588,14 +1714,14 @@
     for (const [art, title, sub] of [['#homeArt', '#homeTitle', '#homeSub'], ['#npArt', '#npTitle', '#npSub']]) {
       $(art).innerHTML = artFor(it);
       $(art).style.background = artColor(it);
-      $(title).textContent = it ? ((isYT && yt.title) || it.title) : 'Nothing playing';
-      $(sub).textContent = it ? (it.kind === 'radio' ? 'Live radio' : (isYT ? `YouTube Music · ${it.title}` : it.artist)) : (art === '#homeArt' ? 'Add music or a station in Audio' : 'Pick a track or station');
+      $(title).textContent = it ? ((isYT && yt.title) || it.title) : 'Nada en reproducción';
+      $(sub).textContent = it ? (it.kind === 'deezer' ? `${it.artist} · vista previa de 30 s` : it.kind === 'radio' ? (it.artist && it.artist !== 'Radio' ? it.artist : 'Radio en vivo') : (isYT ? `YouTube Music · ${it.title}` : it.artist)) : (art === '#homeArt' ? 'Elige una emisora en Radio' : 'Elige una emisora o canción');
     }
     const open = $('#ytOpen');
     open.hidden = !isYT;
     if (isYT) open.href = youTubeMusicUrl(it.yt);
     requestAnimationFrame(() => ytDock.place());
-    $('#homeMediaSource').textContent = it ? (it.kind === 'radio' ? 'Live radio' : 'Now Playing') : 'Now Playing';
+    $('#homeMediaSource').textContent = it ? (it.kind === 'deezer' ? 'Deezer' : it.kind === 'radio' ? 'Radio en vivo' : 'En reproducción') : 'En reproducción';
     $('#seekWrap').hidden = !(it && it.kind === 'file' && Number.isFinite(media.audio.duration));
 
     // list
@@ -1605,16 +1731,19 @@
       t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', String(on));
     });
+    $('#dzPanel').hidden = list !== 'deezer';
+    $('#mediaList').hidden = list === 'deezer';
+    if (list === 'deezer') { if (!deezer.loaded && !deezer.loading) deezer.show(deezer.view); else deezer.render(); }
     $('#libraryFoot').hidden = list !== 'library';
     $('#stationForm').hidden = list !== 'radio';
     $('#ytForm').hidden = list !== 'youtube';
-    const items = media.items(list);
+    const items = list === 'deezer' ? [] : media.items(list);
     const ul = $('#mediaList');
     if (!items.length) {
       ul.innerHTML = `<li class="empty">${({
-        radio: 'No stations yet. Add a stream URL from your favorite station’s “listen live” page.',
-        youtube: 'No YouTube Music yet. Paste a link to a playlist, album or song below.',
-      })[list] || 'No music yet. Add audio files from this device.'}</li>`;
+        radio: 'Aún no tienes emisoras. Agrega el enlace de transmisión de tu emisora favorita.',
+        youtube: 'Aún no hay YouTube Music. Pega abajo el enlace de una playlist, álbum o canción.',
+      })[list] || 'Aún no hay música. Agrega archivos de audio de este dispositivo.'}</li>`;
     } else {
       ul.innerHTML = items.map((x, i) => `
         <li>
@@ -1647,9 +1776,9 @@
   function renderPhone() {
     const ul = $('#favList');
     ul.classList.toggle('is-editing', phone.editing);
-    $('#favEdit').textContent = phone.editing ? 'Done' : 'Edit';
+    $('#favEdit').textContent = phone.editing ? 'Listo' : 'Editar';
     if (!state.favorites.length) {
-      ul.innerHTML = '<li class="empty">No favorites yet. Add the people you call most, then say “call …” while driving.</li>';
+      ul.innerHTML = '<li class="empty">Aún no hay favoritos. Agrega a quienes más llamas y luego di “llamar a …” mientras manejas.</li>';
     } else {
       ul.innerHTML = state.favorites.map((f) => `
         <li>
@@ -1676,7 +1805,7 @@
     $('#wxIcon use').setAttribute('href', `#i-${weatherIcon(w?.code, weather.isDay)}`);
     if (!w) {
       $('#wxTemp').textContent = '–';
-      $('#wxDesc').textContent = gps.pos ? 'Loading…' : 'Locating…';
+      $('#wxDesc').textContent = gps.pos ? 'Cargando…' : 'Ubicando…';
       return;
     }
     $('#wxTemp').textContent = `${Math.round(w.temp)}°`;
@@ -1686,9 +1815,10 @@
 
   function renderBadge() {
     const custom = (state.settings.badgeTitle || '').trim();
-    const t = (custom && custom !== 'DriveDeck') ? custom : ((state.car.model || '').trim() || 'DriveDeck');
+    const t = (custom && custom !== 'DriveDeck') ? custom : ''; // sin título si no pones un nombre
     const sub = (state.settings.badgeSub || '').trim();
     $('#badgeTitle').textContent = t;
+    $('#badgeTitle').hidden = !t;
     $('#badgeSub').textContent = sub;
     $('#badgeSub').hidden = !sub;
   }
@@ -1699,16 +1829,16 @@
       const el = $(`#${id}`);
       if (el && document.activeElement !== el) el.value = s[el.name] || '';
     }
-    $('#wallpaperState').textContent = wallpaper.get() ? 'Your photo' : 'Built-in city skyline';
+    $('#wallpaperState').textContent = wallpaper.get() ? 'Tu foto' : 'Paisaje de invierno incluido';
     $$('#view-settings input[type="radio"]').forEach((r) => { r.checked = String(s[r.name]) === r.value; });
     $$('#view-settings input[type="checkbox"]').forEach((c) => { c.checked = !!s[c.name]; });
-    $('#homePlace').textContent = state.places.home ? state.places.home.name : 'Not set. Search a place and tap Save as Home.';
-    $('#workPlace').textContent = state.places.work ? state.places.work.name : 'Not set. Search a place and tap Save as Work.';
+    $('#homePlace').textContent = state.places.home ? state.places.home.name : 'Sin definir. Busca un lugar y toca Guardar como Casa.';
+    $('#workPlace').textContent = state.places.work ? state.places.work.name : 'Sin definir. Busca un lugar y toca Guardar como Trabajo.';
     $$('[data-clear-place]').forEach((b) => { b.disabled = !state.places[b.dataset.clearPlace]; });
   }
 
   // ================================================================== MY CAR
-  const CAR_DATES = [['service', 'Service'], ['inspection', 'Inspection'], ['insurance', 'Insurance']];
+  const CAR_DATES = [['service', 'Mantenimiento'], ['inspection', 'Revisión'], ['insurance', 'Seguro']];
   function daysUntil(iso) {
     if (!iso) return null;
     const d = new Date(`${iso}T00:00:00`);
@@ -1718,11 +1848,11 @@
     return Math.round((d - today) / 864e5);
   }
   function dueText(days, iso) {
-    if (days < 0) return `overdue by ${-days} day${days === -1 ? '' : 's'}`;
+    if (days < 0) return `vencido hace ${-days} día${days === -1 ? '' : 's'}`;
     if (days === 0) return 'due today';
     if (days === 1) return 'due tomorrow';
     if (days < 60) return `in ${days} days`;
-    return `on ${new Date(`${iso}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    return `el ${new Date(`${iso}T00:00:00`).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   }
   // Compact wording for the small home card.
   function shortDue(days, iso) {
@@ -1730,7 +1860,7 @@
     if (days === 0) return 'today';
     if (days === 1) return 'tomorrow';
     if (days < 60) return `in ${days} days`;
-    return new Date(`${iso}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    return new Date(`${iso}T00:00:00`).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
   }
   function carReminders() {
     return CAR_DATES
@@ -1745,8 +1875,8 @@
   function carSentence() {
     const name = (state.car.model || '').trim();
     const rem = carReminders();
-    if (!name && !rem.length) return 'Add your car on the My Car screen, and I’ll keep track of services and renewals.';
-    if (!rem.length) return `I don’t have any dates for your ${name} yet. Add them on the My Car screen.`;
+    if (!name && !rem.length) return 'Agrega tu auto en la pantalla Mi auto y te recordaré mantenimientos y renovaciones.';
+    if (!rem.length) return `Aún no tengo fechas para tu ${name}. Agrégalas en la pantalla Mi auto.`;
     return `${rem.map((r) => `${r.label} ${dueText(r.days, r.iso)}`).join('. ')}.`;
   }
   function renderCar() {
@@ -1756,13 +1886,13 @@
     const next = rem[0];
     const miles = carMileage();
 
-    $('#carCardTitle').textContent = name || 'My Car';
-    $('#carCardSub').textContent = next ? `${next.label} ${shortDue(next.days, next.iso)}` : (miles || c.plate || (name ? 'Vehicle info' : 'Add your car'));
+    $('#carCardTitle').textContent = name || 'Mi auto';
+    $('#carCardSub').textContent = next ? `${next.label} ${shortDue(next.days, next.iso)}` : (miles || c.plate || (name ? 'Datos del vehículo' : 'Agrega tu auto'));
     $('#carCard').classList.toggle('is-warn', !!next && next.days >= 0 && next.days <= 30);
     $('#carCard').classList.toggle('is-alert', !!next && next.days < 0);
 
-    $('#carHeroName').textContent = [c.year, name].filter(Boolean).join(' ') || 'My Car';
-    $('#carHeroSub').textContent = [c.plate, miles].filter(Boolean).join(' · ') || 'Add your car’s details';
+    $('#carHeroName').textContent = [c.year, name].filter(Boolean).join(' ') || 'Mi auto';
+    $('#carHeroSub').textContent = [c.plate, miles].filter(Boolean).join(' · ') || 'Agrega los datos de tu auto';
     $('#mileageLabel').textContent = `Mileage (${imperial() ? 'miles' : 'km'})`;
     const url = wallpaper.get();
     $('#carPhoto').style.backgroundImage = url ? `url("${url}")` : '';
@@ -1771,13 +1901,261 @@
     $('#wallpaperAdjust').disabled = !url;
     $('#carReminders').innerHTML = rem.length
       ? rem.map((r) => `<li class="rem${r.days < 0 ? ' is-alert' : r.days <= 30 ? ' is-warn' : ''}"><span>${esc(r.label)}</span><b>${esc(dueText(r.days, r.iso))}</b></li>`).join('')
-      : '<li class="rem-empty">Add service, inspection and insurance dates and DriveDeck will remind you when they’re due.</li>';
+      : '<li class="rem-empty">Agrega las fechas de mantenimiento, revisión y seguro, y te avisaré cuando se acerquen.</li>';
 
     $$('#carForm [name]').forEach((el) => { if (document.activeElement !== el) el.value = c[el.name] || ''; });
     renderBadge();
   }
 
   // ================================================================== WALLPAPER
+  // A snowy winter holiday scene drawn in code: watercolor sky, bare trees, a lit fir with presents.
+  const SCENE_KEY = 'drivedeck:scene';
+  const sceneName = () => { try { return localStorage.getItem(SCENE_KEY) || 'sleigh'; } catch (e) { return 'sleigh'; } };
+  function drawWinter(g, W, H, dpr, day) {
+    let seed = 1225;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const portrait = H > W;
+    const hz = H * (portrait ? 0.36 : 0.42);           // where the snowy hills meet the sky
+    const u = Math.min(W, H);
+
+    // Sky with soft watercolor washes
+    const sky = g.createLinearGradient(0, 0, 0, hz + H * 0.05);
+    (day ? [[0, '#5f7fb8'], [0.55, '#8ea9d6'], [1, '#c9d7ec']]
+         : [[0, '#0b1530'], [0.55, '#1f3566'], [1, '#4a6496']]).forEach(([o, c]) => sky.addColorStop(o, c));
+    g.fillStyle = sky; g.fillRect(0, 0, W, hz + H * 0.06);
+    for (let i = 0; i < 60; i++) {
+      const x = rnd() * W, y = rnd() * hz, r = u * (0.08 + rnd() * 0.22);
+      const wash = g.createRadialGradient(x, y, 0, x, y, r);
+      const a = 0.05 + rnd() * 0.08;
+      wash.addColorStop(0, day ? (rnd() < 0.5 ? `rgba(255,255,255,${a})` : `rgba(60,90,160,${a})`) : (rnd() < 0.5 ? `rgba(120,150,220,${a})` : `rgba(5,10,30,${a})`));
+      wash.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = wash; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    if (!day) for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + rnd() * 0.6})`; g.fillRect(rnd() * W, rnd() * hz * 0.8, 1.3 * dpr, 1.3 * dpr); }
+
+    const snowCol = day ? '#f3f6fb' : '#c9d5ea', shade = day ? '#c6d3e8' : '#8496b8';
+    // Far snowy hills
+    const hill = (base, amp, col, ph) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += W / 80) g.lineTo(x, base + Math.sin(x / W * 5 + ph) * amp + Math.sin(x / W * 13 + ph * 2) * amp * 0.35);
+      g.lineTo(W, H); g.closePath(); g.fill();
+    };
+    hill(hz - u * 0.03, u * 0.018, day ? '#dde6f3' : '#7f93b9', 1.3);
+
+    // Bare trees with snow on the branches
+    const tree = (x, y, len, ang, depth, w, col, snow) => {
+      if (depth === 0 || len < 2 * dpr) return;
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      g.strokeStyle = col; g.lineWidth = Math.max(0.8 * dpr, w); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo((x + x2) / 2 + (rnd() - 0.5) * len * 0.25, (y + y2) / 2, x2, y2); g.stroke();
+      if (snow && w > 2.2 * dpr && Math.abs(Math.cos(ang)) > 0.35 && rnd() < 0.55) {
+        g.strokeStyle = snowCol; g.lineWidth = Math.max(1.4 * dpr, w * 0.55);
+        g.beginPath(); g.moveTo(x, y - w * 0.45); g.lineTo(x + (x2 - x) * 0.7, y + (y2 - y) * 0.7 - w * 0.45); g.stroke();
+      }
+      const n = depth > 5 ? 2 : 2 + (rnd() < 0.4 ? 1 : 0);
+      for (let i = 0; i < n; i++) tree(x2, y2, len * (0.66 + rnd() * 0.16), ang + (rnd() - 0.5) * 1.1 + (i - (n - 1) / 2) * 0.42, depth - 1, w * 0.68, col, snow);
+    };
+    const farCol = day ? 'rgba(110,120,150,.55)' : 'rgba(40,52,82,.8)';
+    for (let i = 0; i < 9; i++) { const x = rnd() * W; tree(x, hz - u * 0.02, u * (0.035 + rnd() * 0.03), -Math.PI / 2, 6, 1.6 * dpr, farCol, false); }
+
+    hill(hz + u * 0.02, u * 0.025, snowCol, 4.1);
+    const trunk = day ? '#5b4034' : '#2b2028';
+    tree(W * 0.06, hz + u * 0.16, u * 0.14, -Math.PI / 2 + 0.08, 8, 8 * dpr, trunk, true);
+    tree(W * 0.95, hz + u * 0.17, u * 0.15, -Math.PI / 2 - 0.08, 8, 9 * dpr, trunk, true);
+    tree(W * 0.3, hz + u * 0.06, u * 0.08, -Math.PI / 2, 7, 4.5 * dpr, trunk, true);
+
+    // Foreground snow with blue shadows
+    g.fillStyle = snowCol; g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += W / 60) g.lineTo(x, hz + u * 0.07 + Math.sin(x / W * 3.2 + 0.4) * u * 0.02);
+    g.lineTo(W, H); g.closePath(); g.fill();
+    g.strokeStyle = shade; g.lineWidth = 2 * dpr; g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) { const x = rnd() * W, y = hz + u * (0.1 + rnd() * 0.5), l = W * (0.05 + rnd() * 0.12);
+      g.globalAlpha = 0.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - u * 0.01, x + l, y + u * 0.004); g.stroke(); }
+    g.globalAlpha = 1;
+
+    // A decorated fir tree with string lights and a star
+    const fx = W * (portrait ? 0.5 : 0.56), fb = hz + u * 0.05, fh = u * 0.22, fw = u * 0.13;
+    g.fillStyle = day ? 'rgba(90,110,150,.25)' : 'rgba(0,0,0,.3)';
+    g.beginPath(); g.ellipse(fx, fb + u * 0.006, fw * 0.85, u * 0.016, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5a3b2b'; g.fillRect(fx - fw * 0.07, fb - u * 0.025, fw * 0.14, u * 0.03);
+    const tiers = 4;
+    for (let t = 0; t < tiers; t++) {
+      const top = fb - fh + t * fh * 0.2, bot = fb - u * 0.02 - (tiers - 1 - t) * fh * 0.16;
+      const half = fw * (0.38 + t * 0.2);
+      g.fillStyle = t % 2 ? '#1f6b45' : '#245e3f';
+      g.beginPath(); g.moveTo(fx, top); g.quadraticCurveTo(fx - half * 0.4, bot - (bot - top) * 0.3, fx - half, bot);
+      g.quadraticCurveTo(fx, bot + u * 0.012, fx + half, bot); g.quadraticCurveTo(fx + half * 0.4, bot - (bot - top) * 0.3, fx, top); g.fill();
+      g.fillStyle = snowCol; g.beginPath(); g.ellipse(fx - half * 0.45, bot - u * 0.006, half * 0.32, u * 0.006, -0.15, 0, Math.PI * 2); g.fill();
+    }
+    const bulbs = ['#ff4d4d', '#ffd23f', '#3ddc97', '#4dabff', '#c77dff', '#ff8c42'];
+    for (let r = 0; r < 4; r++) {
+      const y0 = fb - fh * (0.78 - r * 0.19), half = fw * (0.22 + r * 0.17);
+      for (let k = 0; k <= 7; k++) {
+        const tt = k / 7, x = fx - half + tt * half * 2, y = y0 + Math.sin(tt * Math.PI) * u * 0.018;
+        const c = bulbs[(k + r) % bulbs.length], rr = 2.4 * dpr;
+        const gl = g.createRadialGradient(x, y, 0, x, y, rr * (day ? 3 : 5));
+        gl.addColorStop(0, c); gl.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gl; g.globalAlpha = day ? 0.5 : 0.8; g.beginPath(); g.arc(x, y, rr * (day ? 3 : 5), 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1; g.fillStyle = c; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
+      }
+    }
+    // star
+    const sy = fb - fh - u * 0.012, sr = u * 0.02;
+    g.fillStyle = '#ffd23f'; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? sr * 0.45 : sr; g.lineTo(fx + Math.cos(a) * r, sy + Math.sin(a) * r); }
+    g.closePath(); g.fill();
+    if (!day) { const sg = g.createRadialGradient(fx, sy, 0, fx, sy, sr * 4); sg.addColorStop(0, 'rgba(255,220,120,.5)'); sg.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = sg; g.beginPath(); g.arc(fx, sy, sr * 4, 0, Math.PI * 2); g.fill(); }
+
+    // Presents under the tree
+    const gift = (x, w, h, box, rib) => { const y = fb - h;
+      g.fillStyle = box; g.fillRect(x, y, w, h); g.fillStyle = rib; g.fillRect(x + w * 0.42, y, w * 0.16, h); g.fillRect(x, y + h * 0.38, w, h * 0.16);
+      g.beginPath(); g.ellipse(x + w * 0.4, y - h * 0.08, w * 0.16, h * 0.1, -0.5, 0, Math.PI * 2); g.ellipse(x + w * 0.6, y - h * 0.08, w * 0.16, h * 0.1, 0.5, 0, Math.PI * 2); g.fill(); };
+    gift(fx - fw * 0.95, u * 0.05, u * 0.04, '#d93a3a', '#3ddc97');
+    gift(fx + fw * 0.45, u * 0.045, u * 0.05, '#2f8f5b', '#ffd23f');
+    gift(fx + fw * 0.95, u * 0.035, u * 0.03, '#4d7cff', '#ffffff');
+
+    // A cheerful snowman with a scarf and hat
+    const mx = W * (portrait ? 0.22 : 0.4), my = hz + u * 0.075, mr = u * 0.045;
+    g.fillStyle = day ? 'rgba(90,110,150,.22)' : 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(mx, my + u * 0.004, mr * 1.3, u * 0.012, 0, 0, Math.PI * 2); g.fill();
+    const ball = (cx, cy, r) => { const bg = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+      bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, day ? '#cfdcee' : '#9fb0cf'); g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); };
+    ball(mx, my - mr, mr); ball(mx, my - mr * 2.55, mr * 0.72); ball(mx, my - mr * 3.65, mr * 0.5);
+    const hy = my - mr * 3.65;
+    g.fillStyle = '#1c1c22'; g.fillRect(mx - mr * 0.55, hy - mr * 0.5, mr * 1.1, mr * 0.12); g.fillRect(mx - mr * 0.36, hy - mr * 1.05, mr * 0.72, mr * 0.58);
+    g.fillStyle = '#d93a3a'; g.fillRect(mx - mr * 0.36, hy - mr * 0.6, mr * 0.72, mr * 0.12);
+    g.fillStyle = '#1c1c22'; for (const dx of [-0.17, 0.17]) { g.beginPath(); g.arc(mx + dx * mr, hy - mr * 0.08, mr * 0.06, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#ff8c2a'; g.beginPath(); g.moveTo(mx, hy + mr * 0.02); g.lineTo(mx + mr * 0.5, hy + mr * 0.1); g.lineTo(mx, hy + mr * 0.14); g.fill();
+    g.strokeStyle = '#1c1c22'; g.lineWidth = 1.4 * dpr; g.beginPath(); g.arc(mx, hy + mr * 0.12, mr * 0.2, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+    g.fillStyle = '#d93a3a'; g.fillRect(mx - mr * 0.5, my - mr * 2.05 - mr * 0.12, mr, mr * 0.2);
+    g.fillRect(mx + mr * 0.15, my - mr * 2.05, mr * 0.2, mr * 0.55);
+    g.fillStyle = '#1c1c22'; for (const k of [0, 1, 2]) { g.beginPath(); g.arc(mx, my - mr * (2.7 - k * 0.32) + mr * 0.5, mr * 0.06, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#5b4034'; g.lineWidth = 2 * dpr;
+    g.beginPath(); g.moveTo(mx - mr * 0.65, my - mr * 2.5); g.lineTo(mx - mr * 1.5, my - mr * 3.1); g.moveTo(mx - mr * 1.2, my - mr * 2.9); g.lineTo(mx - mr * 1.35, my - mr * 3.3);
+    g.moveTo(mx + mr * 0.65, my - mr * 2.5); g.lineTo(mx + mr * 1.5, my - mr * 3.05); g.moveTo(mx + mr * 1.25, my - mr * 2.88); g.lineTo(mx + mr * 1.5, my - mr * 3.25); g.stroke();
+
+    // Falling snow
+    for (let i = 0; i < 220; i++) { const r = (0.6 + rnd() * 1.6) * dpr; g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.5})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, r, 0, Math.PI * 2); g.fill(); }
+  }
+
+  // Noche de luna llena con el trineo de Santa cruzando el cielo y pinos nevados.
+  function drawSleighNight(g, W, H, dpr) {
+    let seed = 2412;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const portrait = H > W, u = Math.min(W, H);
+    const mx = W * (portrait ? 0.62 : 0.55), my = H * (portrait ? 0.18 : 0.25), mr = u * (portrait ? 0.13 : 0.125);
+    // Cielo
+    const sky = g.createRadialGradient(mx, my, mr * 0.5, mx, my, Math.max(W, H) * 0.9);
+    sky.addColorStop(0, '#5f86bd'); sky.addColorStop(0.25, '#2f5590'); sky.addColorStop(0.6, '#163463'); sky.addColorStop(1, '#0a1a38');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    // Estrellas y destellos
+    for (let i = 0; i < 380; i++) { const x = rnd() * W, y = rnd() * H * 0.62, r = (0.4 + rnd() * 1.2) * dpr;
+      g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.6})`; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    const sparkle = (x, y, r) => { g.save(); g.translate(x, y); g.fillStyle = '#fff';
+      const gl = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.6); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(0, 0, r * 1.6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff';
+      g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.16 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore(); };
+    for (let i = 0; i < 14; i++) sparkle(rnd() * W, rnd() * H * 0.5, u * (0.008 + rnd() * 0.014));
+    // Luna con halo
+    for (const [k, a] of [[3.2, 0.10], [2.1, 0.18], [1.45, 0.3]]) { const h = g.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * k);
+      h.addColorStop(0, `rgba(230,240,255,${a})`); h.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = h; g.beginPath(); g.arc(mx, my, mr * k, 0, Math.PI * 2); g.fill(); }
+    const mg = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+    mg.addColorStop(0, '#fffef6'); mg.addColorStop(0.7, '#f1f0e4'); mg.addColorStop(1, '#dcdfd6'); g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+    g.save(); g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.clip();
+    for (let i = 0; i < 16; i++) { const cx = mx + (rnd() - 0.5) * mr * 1.6, cy = my + (rnd() - 0.5) * mr * 1.6, cr = mr * (0.05 + rnd() * 0.16);
+      g.fillStyle = `rgba(150,160,170,${0.08 + rnd() * 0.12})`; g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    // Estela brillante del trineo
+    const sx = mx - mr * 0.95, sy = my + mr * 0.42, S = mr * 0.9;
+    for (let i = 0; i < 160; i++) { const t = rnd(), x = sx - S * 0.35 - t * W * 0.5, y = sy + S * 0.05 + Math.pow(t, 1.4) * H * 0.08 + (rnd() - 0.5) * u * 0.03 * (0.3 + t);
+      const r = (0.6 + rnd() * 1.8) * dpr * (1 - t * 0.6); g.fillStyle = `rgba(220,235,255,${(1 - t) * (0.5 + rnd() * 0.5)})`; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    // Silueta: trineo, Santa y renos
+    const ink = '#0b1830';
+    g.fillStyle = ink; g.strokeStyle = ink; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save(); g.translate(sx, sy); g.rotate(-0.08);
+    // trineo
+    g.beginPath(); g.moveTo(-S * 0.42, -S * 0.02); g.quadraticCurveTo(-S * 0.46, -S * 0.2, -S * 0.36, -S * 0.22); g.lineTo(-S * 0.3, -S * 0.12);
+    g.lineTo(S * 0.02, -S * 0.12); g.quadraticCurveTo(S * 0.08, -S * 0.12, S * 0.08, -S * 0.04); g.lineTo(S * 0.02, S * 0.02); g.closePath(); g.fill();
+    g.lineWidth = S * 0.02; g.beginPath(); g.moveTo(-S * 0.44, S * 0.07); g.lineTo(S * 0.06, S * 0.07); g.quadraticCurveTo(S * 0.15, S * 0.07, S * 0.13, -S * 0.01); g.stroke();
+    g.beginPath(); g.moveTo(-S * 0.33, S * 0.02); g.lineTo(-S * 0.33, S * 0.07); g.moveTo(-S * 0.05, S * 0.02); g.lineTo(-S * 0.05, S * 0.07); g.stroke();
+    // bolsa y Santa
+    g.beginPath(); g.ellipse(-S * 0.3, -S * 0.2, S * 0.08, S * 0.1, -0.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(-S * 0.12, -S * 0.17, S * 0.075, S * 0.085, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(-S * 0.1, -S * 0.28, S * 0.045, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(-S * 0.14, -S * 0.3); g.quadraticCurveTo(-S * 0.12, -S * 0.42, -S * 0.2, -S * 0.39); g.lineTo(-S * 0.06, -S * 0.3); g.closePath(); g.fill();
+    g.lineWidth = S * 0.018; g.beginPath(); g.moveTo(-S * 0.08, -S * 0.2); g.lineTo(S * 0.04, -S * 0.17); g.stroke();
+    // riendas
+    g.lineWidth = S * 0.008; g.beginPath(); g.moveTo(S * 0.04, -S * 0.17); g.quadraticCurveTo(S * 0.6, -S * 0.12, S * 1.32, -S * 0.36); g.stroke();
+    // renos al galope
+    const deer = (x, y, sc, ph) => { g.save(); g.translate(x, y); g.scale(sc, sc); g.rotate(-0.12);
+      g.beginPath(); g.ellipse(0, 0, S * 0.12, S * 0.05, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(S * 0.08, -S * 0.02); g.lineTo(S * 0.15, -S * 0.12); g.lineTo(S * 0.18, -S * 0.1); g.lineTo(S * 0.12, 0); g.closePath(); g.fill();
+      g.beginPath(); g.ellipse(S * 0.18, -S * 0.13, S * 0.045, S * 0.022, 0.3, 0, Math.PI * 2); g.fill();
+      g.lineWidth = S * 0.012; g.beginPath();
+      g.moveTo(S * 0.15, -S * 0.15); g.lineTo(S * 0.12, -S * 0.25); g.lineTo(S * 0.08, -S * 0.29); g.moveTo(S * 0.12, -S * 0.25); g.lineTo(S * 0.15, -S * 0.3);
+      g.moveTo(S * 0.17, -S * 0.15); g.lineTo(S * 0.18, -S * 0.25); g.lineTo(S * 0.22, -S * 0.29); g.stroke();
+      g.lineWidth = S * 0.02; g.beginPath();
+      g.moveTo(S * 0.07, S * 0.02); g.lineTo(S * (0.17 + ph * 0.03), S * 0.08); g.lineTo(S * 0.24, S * 0.06);
+      g.moveTo(S * 0.05, S * 0.03); g.lineTo(S * 0.12, S * 0.12);
+      g.moveTo(-S * 0.08, S * 0.02); g.lineTo(-S * 0.2, S * 0.06); g.lineTo(-S * 0.26, S * 0.03);
+      g.moveTo(-S * 0.06, S * 0.03); g.lineTo(-S * 0.14, S * 0.11); g.stroke();
+      g.beginPath(); g.moveTo(-S * 0.12, -S * 0.01); g.lineTo(-S * 0.16, -S * 0.04); g.lineTo(-S * 0.13, 0.01); g.fill();
+      g.restore(); };
+    deer(S * 0.55, -S * 0.14, 1, 0); deer(S * 0.95, -S * 0.26, 1, 1); deer(S * 1.38, -S * 0.4, 1, 0);
+    g.restore();
+    // Bosque lejano
+    const hz = H * (portrait ? 0.38 : 0.43);
+    const pine = (x, base, h, col, snow) => { const w = h * 0.42, t = 5;
+      g.fillStyle = col; g.fillRect(x - h * 0.02, base - h * 0.08, h * 0.04, h * 0.1);
+      for (let i = 0; i < t; i++) { const top = base - h + i * h * 0.17, bot = base - h * 0.62 + i * h * 0.15, hw = w * (0.25 + i * 0.19);
+        g.fillStyle = col; g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x - hw * 0.4, bot - (bot - top) * 0.25, x - hw, bot); g.lineTo(x + hw, bot);
+        g.quadraticCurveTo(x + hw * 0.4, bot - (bot - top) * 0.25, x, top); g.fill();
+        if (snow) { g.fillStyle = 'rgba(225,236,250,.85)'; g.beginPath(); g.moveTo(x - hw, bot); g.quadraticCurveTo(x - hw * 0.4, bot - h * 0.035, x, bot - h * 0.02);
+          g.quadraticCurveTo(x - hw * 0.2, bot - h * 0.005, x - hw * 0.55, bot + h * 0.008); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(x + hw * 0.15, bot - h * 0.06); g.quadraticCurveTo(x + hw * 0.5, bot - h * 0.04, x + hw * 0.9, bot - h * 0.002); g.lineTo(x + hw * 0.6, bot + h * 0.004); g.closePath(); g.fill(); } } };
+    for (let i = 0; i < 46; i++) { const x = rnd() * W; pine(x, hz + rnd() * u * 0.02, u * (0.05 + rnd() * 0.05), '#24477a', false); }
+    // Colinas nevadas
+    const hill = (base, amp, c1, c2, ph) => { const gr = g.createLinearGradient(0, base - amp, 0, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += W / 90) g.lineTo(x, base + Math.sin(x / W * 4 + ph) * amp + Math.sin(x / W * 11 + ph) * amp * 0.3);
+      g.lineTo(W, H); g.closePath(); g.fill(); };
+    hill(hz + u * 0.02, u * 0.02, '#a9bfdc', '#6d8bb6', 0.8);
+    for (let i = 0; i < 10; i++) { const x = W * (0.2 + rnd() * 0.6); pine(x, hz + u * (0.05 + rnd() * 0.03), u * (0.08 + rnd() * 0.06), '#1d3d6b', true); }
+    hill(hz + u * 0.08, u * 0.03, '#dfe8f5', '#9fb6d6', 2.2);
+    // Sendero
+    g.strokeStyle = 'rgba(140,165,200,.7)'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.moveTo(W * 0.3, hz + u * 0.11);
+    g.bezierCurveTo(W * 0.36, hz + u * 0.14, W * 0.24, hz + u * 0.18, W * 0.34, H * 0.98); g.stroke();
+    // Pinos grandes a los lados
+    pine(W * 0.1, hz + u * 0.13, u * 0.3, '#16335c', true);
+    pine(W * (portrait ? 0.86 : 0.86), hz + u * 0.14, u * 0.34, '#16335c', true);
+    pine(W * 0.3, hz + u * 0.1, u * 0.14, '#1a3966', true);
+    hill(hz + u * 0.13, u * 0.018, '#eef3fa', '#c3d3e8', 4.0);
+    // Copos
+    for (let i = 0; i < 140; i++) { const r = (0.6 + rnd() * 1.4) * dpr; g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.5})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, r, 0, Math.PI * 2); g.fill(); }
+  }
+
+  // Íconos oficiales de las apps de la barra (Disney+, Spotify), pedidos a la App Store y guardados.
+  const appLogos = {
+    KEY: 'drivedeck:app-logos',
+    load() {
+      const btns = $$('.rail-app[data-store-id]');
+      let cache = {}; try { cache = JSON.parse(localStorage.getItem(this.KEY) || '{}'); } catch (e) { /* vacío */ }
+      const put = (id, url) => btns.filter((b) => b.dataset.storeId === id).forEach((b) => {
+        const tile = b.querySelector('.app-tile'); if (!tile || tile.querySelector('.app-logo')) return;
+        const im = document.createElement('img'); im.className = 'app-logo'; im.alt = ''; im.src = url; im.onerror = () => im.remove(); tile.appendChild(im); });
+      btns.forEach((b) => { if (cache[b.dataset.storeId]) put(b.dataset.storeId, cache[b.dataset.storeId]); });
+      const need = [...new Set(btns.map((b) => b.dataset.storeId))].filter((id) => !cache[id]);
+      if (!need.length || !navigator.onLine) return;
+      const cb = `__dd_logos_${Date.now()}`; const sc = document.createElement('script');
+      window[cb] = (d) => { delete window[cb]; sc.remove();
+        (d.results || []).forEach((r) => { const id = String(r.trackId); const url = (r.artworkUrl512 || r.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/256x256bb.'); if (url) { cache[id] = url; put(id, url); } });
+        try { localStorage.setItem(this.KEY, JSON.stringify(cache)); } catch (e) { /* noop */ } };
+      sc.onerror = () => { delete window[cb]; sc.remove(); };
+      sc.src = `https://itunes.apple.com/lookup?id=${need.join(',')}&country=EC&callback=${cb}`;
+      document.head.appendChild(sc);
+    },
+  };
+
   // A dusk city skyline drawn in code (default), or a photo the driver picks.
   const skyline = {
     draw() {
@@ -1791,6 +2169,8 @@
       cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
       const day = themeName() === 'day';
+      if (sceneName() === 'sleigh') { drawSleighNight(g, W, H, dpr); return; }
+      if (sceneName() === 'winter') { drawWinter(g, W, H, dpr, day); return; }
       let seed = 20261103;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       const portrait = H > W;
@@ -1905,10 +2285,10 @@
       renderCar();
     },
     async pick(file) {
-      if (!(file.type || '').startsWith('image/')) { ui.toast('Pick a photo (an image file).'); return; }
+      if (!(file.type || '').startsWith('image/')) { ui.toast('Elige una foto (un archivo de imagen).'); return; }
       let url;
-      try { url = await shrinkImage(file, 1600, 0.82); } catch (e) { ui.toast('Couldn’t read that photo.'); return; }
-      try { localStorage.setItem(WP_KEY, url); } catch (e) { ui.toast('That photo is too big to save. Try a smaller one.'); return; }
+      try { url = await shrinkImage(file, 1600, 0.82); } catch (e) { ui.toast('No se pudo leer esa foto.'); return; }
+      try { localStorage.setItem(WP_KEY, url); } catch (e) { ui.toast('Esa foto es muy grande para guardarla. Prueba con una más pequeña.'); return; }
       photoFrame.resetPos();
       this.apply();
       photoFrame.enter(); // straight into positioning so you can frame the new photo
@@ -1984,7 +2364,7 @@
       $('#wpZoom').value = String(this.pos.zoom);
     },
     enter() {
-      if (!wallpaper.get()) { ui.toast('Choose a photo first: My Car › Use a photo of my car.'); return; }
+      if (!wallpaper.get()) { ui.toast('Primero elige una foto: Mi auto › Usar una foto de mi auto.'); return; }
       if (ui.view !== 'home') ui.show('home');
       this.adjusting = true;
       $('#stage').classList.add('is-adjusting');
@@ -1999,7 +2379,7 @@
       $('#stage').classList.remove('is-adjusting');
       $('#wpAdjust').hidden = true;
       this.savePos();
-      ui.toast('Photo position saved.');
+      ui.toast('Posición de la foto guardada.');
     },
     wire() {
       const surf = $('#wpAdjust');
@@ -2113,7 +2493,7 @@
       });
       window.addEventListener('appinstalled', () => {
         this.prompt = null;
-        ui.toast('DriveDeck is installed. Open it from your desktop, Start menu, Dock or home screen.', 6000);
+        ui.toast('La app está instalada. Ábrela desde tu pantalla de inicio.', 6000);
         renderInstall();
       });
       renderInstall();
@@ -2133,11 +2513,11 @@
       const ua = navigator.userAgent;
       // iPads report themselves as a Mac in Safari; touch support gives them away.
       const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-      if (/iPhone|iPad|iPod/.test(ua) || iPadOS) return 'In Safari, tap the Share button (the square with an arrow), then “Add to Home Screen”.';
-      if (/Android/.test(ua)) return 'Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”.';
-      if (/Firefox\//.test(ua)) return 'Firefox can’t install web apps. Open this page in Chrome or Edge, then press Install.';
-      if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return 'In Safari, choose File › Add to Dock.';
-      return 'Click the install icon at the right end of the address bar, or open the browser menu and choose “Install DriveDeck”.';
+      if (/iPhone|iPad|iPod/.test(ua) || iPadOS) return 'En Safari, toca Compartir (el cuadrado con flecha) y luego “Agregar a pantalla de inicio”.';
+      if (/Android/.test(ua)) return 'Abre el menú del navegador (⋮) y toca “Instalar app” o “Agregar a pantalla de inicio”.';
+      if (/Firefox\//.test(ua)) return 'Firefox no instala apps web. Abre esta página en Chrome o Edge y toca Instalar.';
+      if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return 'En Safari, elige Archivo › Agregar al Dock.';
+      return 'Toca el ícono de instalar al final de la barra de direcciones, o abre el menú del navegador y elige “Instalar”.';
     },
   };
   function renderInstall() {
@@ -2145,14 +2525,14 @@
     const label = $('#installState');
     if (installer.installed()) {
       btn.hidden = true;
-      label.textContent = 'Running as an installed app';
+      label.textContent = 'Funcionando como app instalada';
       return;
     }
     btn.hidden = false;
-    btn.textContent = installer.prompt ? 'Install' : 'How to install';
+    btn.textContent = installer.prompt ? 'Instalar' : 'Cómo instalar';
     label.textContent = installer.prompt
-      ? 'Puts DriveDeck on your desktop, Start menu or Dock, in its own window'
-      : 'Add it to your computer or home screen';
+      ? 'La pone en tu pantalla de inicio, en su propia ventana'
+      : 'Agrégala a tu computadora o pantalla de inicio';
   }
 
   // Self-update: compare with version.json on the server; if newer, clear caches and reload once.
@@ -2162,12 +2542,12 @@
       const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) remote = (await res.json()).build;
     } catch (e) { /* offline */ }
-    if (!Number.isFinite(remote)) { if (manual) ui.toast('Couldn’t check for updates. Are you online?'); return; }
-    if (remote <= APP_BUILD) { if (manual) ui.toast(`You’re on the latest version (${APP_VERSION}).`); return; }
+    if (!Number.isFinite(remote)) { if (manual) ui.toast('No se pudo buscar actualizaciones. ¿Tienes internet?'); return; }
+    if (remote <= APP_BUILD) { if (manual) ui.toast(`Tienes la versión más reciente (${APP_VERSION}).`); return; }
     let already = null;
     try { already = sessionStorage.getItem('drivedeck:updatedTo'); sessionStorage.setItem('drivedeck:updatedTo', String(remote)); } catch (e) { /* noop */ }
     if (already === String(remote) && !manual) return; // don't loop if the server copy is lagging
-    ui.toast('Updating DriveDeck…', 4000);
+    ui.toast('Actualizando la app…', 4000);
     try {
       if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
       const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
@@ -2209,7 +2589,7 @@
       renderCar();
     });
     $('#wallpaperPick').addEventListener('click', () => $('#wallpaperInput').click());
-    $('#wallpaperReset').addEventListener('click', () => { wallpaper.reset(); renderSettings(); ui.toast('Back to the built-in skyline.'); });
+    $('#wallpaperReset').addEventListener('click', () => { wallpaper.reset(); renderSettings(); ui.toast('Volviste al paisaje incluido.'); });
     $('#wallpaperInput').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0];
       e.target.value = '';
@@ -2231,7 +2611,7 @@
       if (key === 'home' || key === 'work') {
         place = state.places[key];
         if (!place) {
-          ui.toast(`Search for your ${key} address, then tap Save as ${key === 'home' ? 'Home' : 'Work'}.`, 4500);
+          ui.toast(`Busca la dirección de tu ${key === 'home' ? 'casa' : 'trabajo'} y toca Guardar como ${key === 'home' ? 'Casa' : 'Trabajo'}.`, 4500);
           if (!safety.locked()) $('#searchInput').focus();
           return;
         }
@@ -2241,7 +2621,7 @@
       if (place) await nav.plan(place, { start: true });
     });
 
-    $('#tripBtn').addEventListener('click', () => { gps.trip = 0; renderSpeed(); ui.toast('Trip reset.'); });
+    $('#tripBtn').addEventListener('click', () => { gps.trip = 0; renderSpeed(); ui.toast('Viaje reiniciado.'); });
 
     // Map search
     let lastResults = [];
@@ -2255,7 +2635,7 @@
         lastResults = await nav.search(q);
         renderResults(lastResults);
       } catch (err) {
-        renderResults(null, `Search failed: ${err.message}`);
+        renderResults(null, `La búsqueda falló: ${err.message}`);
       }
     });
     $('#searchInput').addEventListener('input', () => {
@@ -2308,8 +2688,8 @@
       e.preventDefault();
       const name = $('#stationName').value.trim();
       const url = $('#stationUrl').value.trim();
-      if (!name || !/^https?:\/\//i.test(url)) { ui.toast('Enter a name and a stream URL starting with https://'); return; }
-      if (location.protocol === 'https:' && url.startsWith('http:')) ui.toast('Heads up: browsers block http:// streams on https pages. Use an https:// stream if it won’t play.', 6000);
+      if (!name || !/^https?:\/\//i.test(url)) { ui.toast('Escribe un nombre y un enlace que empiece con https://'); return; }
+      if (location.protocol === 'https:' && url.startsWith('http:')) ui.toast('Ojo: los navegadores bloquean transmisiones http:// en páginas https. Usa un enlace https:// si no suena.', 6000);
       state.stations.push({ id: uid(), name, url });
       save();
       $('#stationName').value = '';
@@ -2321,7 +2701,7 @@
       e.preventDefault();
       const parsed = parseYouTube($('#ytUrl').value);
       if (!parsed) {
-        ui.toast('That doesn’t look like a YouTube Music song or playlist link. In YouTube Music use Share › Copy link.', 6000);
+        ui.toast('Eso no parece un enlace de YouTube Music. En YouTube Music usa Compartir › Copiar enlace.', 6000);
         return;
       }
       const name = $('#ytName').value.trim() || (parsed.kind === 'playlist' ? `Playlist ${state.youtube.length + 1}` : `Song ${state.youtube.length + 1}`);
@@ -2329,7 +2709,7 @@
       save();
       $('#ytUrl').value = '';
       $('#ytName').value = '';
-      ui.toast(`Added “${name}”. Tap it to play.`);
+      ui.toast(`Se agregó “${name}”. Tócalo para reproducir.`);
       renderMedia();
     });
     window.addEventListener('resize', () => ytDock.place());
@@ -2340,7 +2720,7 @@
       e.preventDefault();
       const name = $('#favName').value.trim();
       const number = $('#favNumber').value.trim();
-      if (!name || !/[\d]{3,}/.test(number.replace(/\D/g, ''))) { ui.toast('Enter a name and a phone number.'); return; }
+      if (!name || !/[\d]{3,}/.test(number.replace(/\D/g, ''))) { ui.toast('Escribe un nombre y un número de teléfono.'); return; }
       state.favorites.push({ id: uid(), name, number });
       save();
       $('#favName').value = '';
@@ -2365,7 +2745,7 @@
     });
     $('#dialBack').addEventListener('click', () => { phone.dial = phone.dial.slice(0, -1); renderPhone(); });
     $('#dialCall').addEventListener('click', () => {
-      if (!phone.dial) { ui.toast('Enter a number first.'); return; }
+      if (!phone.dial) { ui.toast('Primero escribe un número.'); return; }
       phone.call(phone.dial);
     });
 
@@ -2385,9 +2765,9 @@
       save();
       bus.emit('places');
     }));
-    $('#clearRecents').addEventListener('click', () => { state.recents = []; save(); bus.emit('places'); ui.toast('Recent places cleared.'); });
+    $('#clearRecents').addEventListener('click', () => { state.recents = []; save(); bus.emit('places'); ui.toast('Lugares recientes borrados.'); });
     $('#resetAll').addEventListener('click', () => {
-      if (!window.confirm('Reset DriveDeck? This removes your favorites, stations, saved places and settings.')) return;
+      if (!window.confirm('¿Restablecer la app? Se borran tus favoritos, emisoras, lugares guardados y ajustes.')) return;
       try { localStorage.removeItem(STORE_KEY); } catch (e) { /* noop */ }
       location.reload();
     });
@@ -2396,8 +2776,8 @@
     $('#fullscreenBtn').addEventListener('click', () => {
       const el = document.documentElement;
       if (document.fullscreenElement) document.exitFullscreen?.();
-      else if (el.requestFullscreen) el.requestFullscreen().catch(() => ui.toast('Full screen isn’t available here.'));
-      else ui.toast('Full screen isn’t available here. Use “Add to Home Screen” instead.');
+      else if (el.requestFullscreen) el.requestFullscreen().catch(() => ui.toast('La pantalla completa no está disponible aquí.'));
+      else ui.toast('La pantalla completa no está disponible aquí. Usa “Agregar a pantalla de inicio”.');
     });
 
     // Voice overlay
@@ -2442,7 +2822,7 @@
     bus.on('routing', (dest) => {
       $('#routeCard').hidden = false;
       $('#routeName').textContent = dest.name;
-      $('#routeMeta').textContent = 'Finding the best route…';
+      $('#routeMeta').textContent = 'Buscando la mejor ruta…';
     });
     bus.on('route', (r) => {
       homeMap.drawRoute(r, nav.dest);
@@ -2491,6 +2871,8 @@
     renderBadge();
     photoFrame.loadPos();
     wallpaper.apply();
+    appLogos.load();
+    deezer.bind();
     renderCar();
     setInterval(renderCar, 60 * 60e3); // keep "due in N days" current
     initGridlock();

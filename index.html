@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="night">
+<html lang="es" data-theme="night">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -75,19 +75,20 @@
   <nav class="rail" aria-label="Apps">
     <div class="rail-status">
       <div class="rail-clock" id="railClock" aria-hidden="true">--:--</div>
-      <span class="chip" id="netChip" data-state="ok"><svg class="ic"><use href="#i-signal"/></svg><span>Online</span></span>
+      <span class="chip" id="netChip" data-state="ok"><svg class="ic"><use href="#i-signal"/></svg><span>En línea</span></span>
       <span class="chip" id="gpsChip" data-state="idle"><i class="dot"></i><span>GPS</span></span>
-      <div class="battery" id="battery" hidden title="Battery"><span class="batt"><i id="battFill"></i></span><span id="battPct"></span></div>
+      <div class="battery" id="battery" hidden title="Batería"><span class="batt"><i id="battFill"></i></span><span id="battPct"></span></div>
     </div>
     <div class="rail-apps">
-      <button class="rail-btn" data-view="map"><span class="app-tile app-maps"><svg class="ic"><use href="#i-nav"/></svg></span><span class="rail-label">Maps</span></button>
+      <button class="rail-btn" data-view="map"><span class="app-tile app-maps"><svg class="ic"><use href="#i-nav"/></svg></span><span class="rail-label">Mapas</span></button>
       <button class="rail-btn" data-view="music"><span class="app-tile app-audio"><svg class="ic"><use href="#i-music"/></svg></span><span class="rail-label">Audio</span></button>
-      <button class="rail-btn" data-view="phone"><span class="app-tile app-phone"><svg class="ic"><use href="#i-phone"/></svg></span><span class="rail-label">Phone</span></button>
-      <button class="rail-btn" data-view="game"><span class="app-tile app-game"><svg class="ic"><use href="#i-blocks"/></svg></span><span class="rail-label">Gridlock</span></button>
-      <button class="rail-btn" data-view="settings"><span class="app-tile app-setup"><svg class="ic"><use href="#i-gear"/></svg></span><span class="rail-label">Settings</span></button>
+      <button class="rail-btn" data-view="phone"><span class="app-tile app-phone"><svg class="ic"><use href="#i-phone"/></svg></span><span class="rail-label">Teléfono</span></button>
+      <a class="rail-btn rail-app" href="disneyplus://" data-store-id="1446075923" aria-label="Abrir Disney+"><span class="app-tile app-disney"><svg class="ic"><use href="#i-play"/></svg></span><span class="rail-label">Disney+</span></a>
+      <a class="rail-btn rail-app" href="spotify://" data-store-id="324684580" aria-label="Abrir Spotify"><span class="app-tile app-spotify"><svg class="ic"><use href="#i-music"/></svg></span><span class="rail-label">Spotify</span></a>
+      <button class="rail-btn" data-view="settings"><span class="app-tile app-setup"><svg class="ic"><use href="#i-gear"/></svg></span><span class="rail-label">Ajustes</span></button>
     </div>
-    <button class="mic-btn" id="micBtn" aria-label="Voice command"><svg class="ic"><use href="#i-mic"/></svg></button>
-    <button class="rail-btn rail-home is-active" data-view="home" aria-current="page"><svg class="ic"><use href="#i-grid"/></svg><span class="rail-label">Home</span></button>
+    <button class="mic-btn" id="micBtn" aria-label="Comando de voz"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <button class="rail-btn rail-home is-active" data-view="home" aria-current="page"><svg class="ic"><use href="#i-grid"/></svg><span class="rail-label">Inicio</span></button>
   </nav>
 
   <main class="stage" id="stage" data-view="home">
@@ -101,11 +102,11 @@
     <!-- Photo positioning: drag to move, pinch or slider to zoom -->
     <div class="wp-adjust" id="wpAdjust" hidden>
       <div class="wp-grid" aria-hidden="true"></div>
-      <div class="wp-bar" role="group" aria-label="Position your photo">
-        <span class="wp-hint">Drag the photo to move it · pinch or slide to zoom</span>
+      <div class="wp-bar" role="group" aria-label="Ubica tu foto">
+        <span class="wp-hint">Arrastra la foto para moverla · pellizca o desliza para el zoom</span>
         <label class="wp-zoom"><span>Zoom</span><input type="range" id="wpZoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></label>
-        <button class="btn btn-sm" id="wpReset">Reset</button>
-        <button class="btn btn-sm btn-go" id="wpDone">Done</button>
+        <button class="btn btn-sm" id="wpReset">Restablecer</button>
+        <button class="btn btn-sm btn-go" id="wpDone">Listo</button>
       </div>
     </div>
 
@@ -123,22 +124,22 @@
         <div class="guide-arrive" id="guideArrive">--:--</div>
         <div class="guide-left" id="guideLeft">–</div>
       </div>
-      <button class="icon-btn guide-end" id="guideEnd" aria-label="End navigation"><svg class="ic"><use href="#i-x"/></svg></button>
+      <button class="icon-btn guide-end" id="guideEnd" aria-label="Terminar navegación"><svg class="ic"><use href="#i-x"/></svg></button>
       <div class="guide-bar" aria-hidden="true"><i id="guideBar"></i></div>
     </section>
 
     <div class="views">
       <!-- HOME -->
-      <section class="view view-home is-active" id="view-home" aria-label="Home">
+      <section class="view view-home is-active" id="view-home" aria-label="Inicio">
         <div class="hero">
           <div class="badge">
-            <div class="badge-title" id="badgeTitle">DriveDeck</div>
+            <div class="badge-title" id="badgeTitle" hidden></div>
             <div class="badge-sub" id="badgeSub" hidden></div>
           </div>
           <div class="hero-info">
-            <button class="hero-wx" id="weatherGlance" aria-label="Read the weather aloud">
+            <button class="hero-wx" id="weatherGlance" aria-label="Leer el clima en voz alta">
               <svg class="ic wx-icon" id="wxIcon"><use href="#i-cloud"/></svg>
-              <span class="hero-wx-text"><span class="wx-temp" id="wxTemp">–</span><span class="wx-place" id="wxDesc">Locating…</span></span>
+              <span class="hero-wx-text"><span class="wx-temp" id="wxTemp">–</span><span class="wx-place" id="wxDesc">Ubicando…</span></span>
             </button>
             <span class="hero-div" aria-hidden="true"></span>
             <div class="hero-time">
@@ -154,28 +155,29 @@
             <div class="media-top">
               <div class="art art-md" id="homeArt"><svg class="ic"><use href="#i-music"/></svg></div>
               <div class="media-meta">
-                <div class="media-label"><span id="homeMediaSource">Now Playing</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-                <div class="media-title" id="homeTitle">Nothing playing</div>
-                <div class="media-sub" id="homeSub">Add music or a station in Audio</div>
+                <div class="media-label"><span id="homeMediaSource">En reproducción</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="media-title" id="homeTitle">Nada en reproducción</div>
+                <div class="media-sub" id="homeSub">Agrega música o una emisora en Audio</div>
               </div>
             </div>
+            <button class="dz-explore" id="homeExplore" type="button">Explorar Deezer</button>
             <div class="progress" aria-hidden="true"><i id="homeProgress"></i></div>
             <div class="transport">
-              <button class="t-btn" data-media="prev" aria-label="Previous"><svg class="ic"><use href="#i-prev"/></svg></button>
-              <button class="t-btn t-main" data-media="toggle" aria-label="Play or pause"><svg class="ic"><use href="#i-play"/></svg></button>
-              <button class="t-btn" data-media="next" aria-label="Next"><svg class="ic"><use href="#i-next"/></svg></button>
+              <button class="t-btn" data-media="prev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"/></svg></button>
+              <button class="t-btn t-main" data-media="toggle" aria-label="Reproducir o pausar"><svg class="ic"><use href="#i-play"/></svg></button>
+              <button class="t-btn" data-media="next" aria-label="Siguiente"><svg class="ic"><use href="#i-next"/></svg></button>
             </div>
           </article>
 
-          <button class="card card-assist" id="assistCard" aria-label="Talk to the assistant">
+          <button class="card card-assist" id="assistCard" aria-label="Hablar con el asistente">
             <svg class="ic assist-glyph"><use href="#i-spark"/></svg>
-            <span class="assist-title">Assistant</span>
-            <span class="assist-sub">Tap to talk</span>
+            <span class="assist-title">Asistente</span>
+            <span class="assist-sub">Toca para hablar</span>
             <span class="assist-mic"><svg class="ic"><use href="#i-mic"/></svg></span>
           </button>
 
           <article class="card card-nav">
-            <div class="home-map" id="homeMap" role="button" tabindex="0" aria-label="Open maps"></div>
+            <div class="home-map" id="homeMap" role="button" tabindex="0" aria-label="Abrir mapas"></div>
             <div class="card-nav-body" id="homeNav"></div>
           </article>
 
@@ -184,17 +186,17 @@
               <span class="mini-icon"><svg class="ic"><use href="#i-gauge"/></svg></span>
               <span class="mini-text">
                 <span class="mini-title"><b id="speedVal">0</b> <span id="speedUnit">km/h</span></span>
-                <span class="mini-sub"><span id="headingVal"></span><button class="link-btn" id="tripBtn" title="Tap to reset trip">Trip <b id="tripVal">0.0</b></button></span>
+                <span class="mini-sub"><span id="headingVal"></span><button class="link-btn" id="tripBtn" title="Toca para reiniciar el viaje">Viaje <b id="tripVal">0.0</b></button></span>
               </span>
               <span id="gpsAccuracy" hidden></span>
             </article>
             <button class="card mini" id="carCard">
               <span class="mini-icon"><svg class="ic"><use href="#i-car"/></svg></span>
-              <span class="mini-text"><span class="mini-title" id="carCardTitle">My Car</span><span class="mini-sub" id="carCardSub">Add your car</span></span>
+              <span class="mini-text"><span class="mini-title" id="carCardTitle">Mi auto</span><span class="mini-sub" id="carCardSub">Agrega tu auto</span></span>
             </button>
             <button class="card mini" data-goto="settings">
               <span class="mini-icon"><svg class="ic"><use href="#i-gear"/></svg></span>
-              <span class="mini-text"><span class="mini-title">Settings</span><span class="mini-sub">Customise</span></span>
+              <span class="mini-text"><span class="mini-title">Ajustes</span><span class="mini-sub">Personalizar</span></span>
             </button>
           </div>
         </div>
@@ -202,56 +204,56 @@
       </section>
 
       <!-- MY CAR -->
-      <section class="view" id="view-car" aria-label="My car">
+      <section class="view" id="view-car" aria-label="Mi auto">
         <div class="car-layout">
           <article class="tile car-hero">
             <div class="car-photo" id="carPhoto"><svg class="ic"><use href="#i-car"/></svg></div>
-            <div class="car-hero-name" id="carHeroName">My Car</div>
-            <div class="car-hero-sub" id="carHeroSub">Add your car’s details</div>
+            <div class="car-hero-name" id="carHeroName">Mi auto</div>
+            <div class="car-hero-sub" id="carHeroSub">Agrega los datos de tu auto</div>
             <div class="car-photo-btns">
-              <button class="btn" id="carPhotoBtn" data-lock><svg class="ic"><use href="#i-image"/></svg>Use a photo of my car</button>
-              <button class="btn" id="carPhotoAdjust" data-lock hidden>Adjust photo</button>
+              <button class="btn" id="carPhotoBtn" data-lock><svg class="ic"><use href="#i-image"/></svg>Usar una foto de mi auto</button>
+              <button class="btn" id="carPhotoAdjust" data-lock hidden>Ajustar foto</button>
             </div>
             <ul class="reminders" id="carReminders"></ul>
           </article>
           <article class="tile">
-            <div class="tile-head"><span class="label">Details</span><span class="fine">Saved on this device as you type</span></div>
+            <div class="tile-head"><span class="label">Detalles</span><span class="fine">Se guarda en este dispositivo mientras escribes</span></div>
             <form class="car-form" id="carForm" autocomplete="off">
-              <label class="field field-wide"><span>Make and model</span><input name="model" maxlength="40" placeholder="e.g. E-Class Coupé" data-lock></label>
-              <label class="field"><span>Year</span><input name="year" inputmode="numeric" maxlength="4" placeholder="e.g. 2013" data-lock></label>
-              <label class="field"><span>Number plate</span><input name="plate" maxlength="12" placeholder="Your plate" data-lock></label>
-              <label class="field"><span id="mileageLabel">Mileage</span><input name="mileage" inputmode="numeric" maxlength="8" placeholder="e.g. 64000" data-lock></label>
-              <label class="field"><span>Tyre pressures</span><input name="tyres" maxlength="32" placeholder="e.g. 36 psi front / 38 rear" data-lock></label>
-              <label class="field"><span>Next service</span><input name="service" type="date" data-lock></label>
-              <label class="field"><span>Inspection / MOT due</span><input name="inspection" type="date" data-lock></label>
-              <label class="field"><span>Insurance renews</span><input name="insurance" type="date" data-lock></label>
-              <label class="field field-wide"><span>Notes</span><textarea name="notes" rows="3" maxlength="400" placeholder="Oil type, parts, anything to remember" data-lock></textarea></label>
+              <label class="field field-wide"><span>Marca y modelo</span><input name="model" maxlength="40" placeholder="ej. SWM G01" data-lock></label>
+              <label class="field"><span>Año</span><input name="year" inputmode="numeric" maxlength="4" placeholder="ej. 2023" data-lock></label>
+              <label class="field"><span>Placa</span><input name="plate" maxlength="12" placeholder="Tu placa" data-lock></label>
+              <label class="field"><span id="mileageLabel">Kilometraje</span><input name="mileage" inputmode="numeric" maxlength="8" placeholder="ej. 45000" data-lock></label>
+              <label class="field"><span>Presión de llantas</span><input name="tyres" maxlength="32" placeholder="ej. 32 psi adelante / 32 atrás" data-lock></label>
+              <label class="field"><span>Próximo mantenimiento</span><input name="service" type="date" data-lock></label>
+              <label class="field"><span>Revisión técnica (RTV)</span><input name="inspection" type="date" data-lock></label>
+              <label class="field"><span>Renovación del seguro (SOAT)</span><input name="insurance" type="date" data-lock></label>
+              <label class="field field-wide"><span>Notas</span><textarea name="notes" rows="3" maxlength="400" placeholder="Tipo de aceite, repuestos, lo que quieras recordar" data-lock></textarea></label>
             </form>
-            <p class="lock-hint">Editing is paused while you’re moving.</p>
+            <p class="lock-hint">No se puede editar mientras el auto está en movimiento.</p>
           </article>
         </div>
       </section>
 
       <!-- MAP -->
-      <section class="view view-map" id="view-map" aria-label="Maps">
+      <section class="view view-map" id="view-map" aria-label="Mapas">
         <div id="map" class="map"></div>
-                <div class="map-fallback" id="mapFallback" hidden>The map library didn't load. Check your connection and reload.</div>
+                <div class="map-fallback" id="mapFallback" hidden>El mapa no cargó. Revisa la conexión y vuelve a abrir la app.</div>
 
         <div class="map-search">
           <form class="search-bar" id="searchForm" role="search">
             <svg class="ic"><use href="#i-search"/></svg>
-            <input id="searchInput" type="search" placeholder="Search a place or address" autocomplete="off" enterkeyhint="search" data-lock>
-            <button class="icon-btn" type="button" id="searchClear" aria-label="Clear search" hidden><svg class="ic"><use href="#i-x"/></svg></button>
+            <input id="searchInput" type="search" placeholder="Busca un lugar o dirección" autocomplete="off" enterkeyhint="search" data-lock>
+            <button class="icon-btn" type="button" id="searchClear" aria-label="Borrar búsqueda" hidden><svg class="ic"><use href="#i-x"/></svg></button>
           </form>
-          <p class="lock-hint">Typing is paused while you're moving. Tap the mic and say “navigate to…”.</p>
+          <p class="lock-hint">No se puede escribir en movimiento. Toca el micrófono y di “llévame a…”.</p>
           <ul class="results" id="results" hidden></ul>
           <div class="quick" id="quickDests"></div>
         </div>
 
         <div class="map-tools">
-          <button class="icon-btn map-btn" id="zoomIn" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
-          <button class="icon-btn map-btn" id="zoomOut" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
-          <button class="icon-btn map-btn" id="recenterBtn" aria-label="Follow my position"><svg class="ic"><use href="#i-target"/></svg></button>
+          <button class="icon-btn map-btn" id="zoomIn" aria-label="Acercar"><svg class="ic"><use href="#i-plus"/></svg></button>
+          <button class="icon-btn map-btn" id="zoomOut" aria-label="Alejar"><svg class="ic"><use href="#i-minus"/></svg></button>
+          <button class="icon-btn map-btn" id="recenterBtn" aria-label="Seguir mi posición"><svg class="ic"><use href="#i-target"/></svg></button>
         </div>
 
         <div class="route-card" id="routeCard" hidden>
@@ -260,15 +262,15 @@
               <div class="route-name" id="routeName">–</div>
               <div class="route-meta" id="routeMeta">–</div>
             </div>
-            <button class="icon-btn" id="routeClose" aria-label="Clear route"><svg class="ic"><use href="#i-x"/></svg></button>
+            <button class="icon-btn" id="routeClose" aria-label="Borrar ruta"><svg class="ic"><use href="#i-x"/></svg></button>
           </div>
           <div class="route-actions">
-            <button class="btn btn-go" id="routeStart">Start</button>
-            <button class="btn" id="routeSaveHome"><svg class="ic"><use href="#i-home"/></svg>Save as Home</button>
-            <button class="btn" id="routeSaveWork"><svg class="ic"><use href="#i-work"/></svg>Save as Work</button>
+            <button class="btn btn-go" id="routeStart">Iniciar</button>
+            <button class="btn" id="routeSaveHome"><svg class="ic"><use href="#i-home"/></svg>Guardar como Casa</button>
+            <button class="btn" id="routeSaveWork"><svg class="ic"><use href="#i-work"/></svg>Guardar como Trabajo</button>
           </div>
           <div class="handoff">
-            Open in
+            Abrir en
             <a id="handoffGoogle" target="_blank" rel="noopener">Google Maps</a>
             <a id="handoffWaze" target="_blank" rel="noopener">Waze</a>
             <a id="handoffApple" target="_blank" rel="noopener">Apple Maps</a>
@@ -282,72 +284,90 @@
           <article class="tile now-playing">
             <div class="yt-slot yt-slot-lg" id="ytSlotAudio" aria-hidden="true"></div>
             <div class="art art-lg" id="npArt"><svg class="ic"><use href="#i-music"/></svg></div>
-            <div class="np-title" id="npTitle">Nothing playing</div>
-            <div class="np-sub" id="npSub">Pick a track or station</div>
+            <div class="np-title" id="npTitle">Nada en reproducción</div>
+            <div class="np-sub" id="npSub">Elige una canción o emisora</div>
             <div class="seek" id="seekWrap" hidden>
               <span id="seekCur">0:00</span>
-              <input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="Seek">
+              <input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="Avance">
               <span id="seekDur">0:00</span>
             </div>
             <div class="transport transport-lg">
-              <button class="t-btn" data-media="prev" aria-label="Previous"><svg class="ic"><use href="#i-prev"/></svg></button>
-              <button class="t-btn t-main" data-media="toggle" aria-label="Play or pause"><svg class="ic"><use href="#i-play"/></svg></button>
-              <button class="t-btn" data-media="next" aria-label="Next"><svg class="ic"><use href="#i-next"/></svg></button>
+              <button class="t-btn" data-media="prev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"/></svg></button>
+              <button class="t-btn t-main" data-media="toggle" aria-label="Reproducir o pausar"><svg class="ic"><use href="#i-play"/></svg></button>
+              <button class="t-btn" data-media="next" aria-label="Siguiente"><svg class="ic"><use href="#i-next"/></svg></button>
             </div>
-            <a class="btn btn-sm" id="ytOpen" target="_blank" rel="noopener" hidden>Open in YouTube Music</a>
+            <a class="btn btn-sm" id="ytOpen" target="_blank" rel="noopener" hidden>Abrir en YouTube Music</a>
           </article>
 
           <article class="tile list-tile">
             <div class="tabs" role="tablist">
-              <button class="tab is-active" role="tab" aria-selected="true" data-list="library"><svg class="ic"><use href="#i-file"/></svg>On this device</button>
+              <button class="tab is-active" role="tab" aria-selected="true" data-list="deezer"><svg class="ic"><use href="#i-music"/></svg>Deezer</button>
+              <button class="tab" role="tab" aria-selected="false" data-list="library"><svg class="ic"><use href="#i-file"/></svg>Archivos</button>
               <button class="tab" role="tab" aria-selected="false" data-list="radio"><svg class="ic"><use href="#i-radio"/></svg>Radio</button>
-              <button class="tab" role="tab" aria-selected="false" data-list="youtube"><svg class="ic"><use href="#i-play"/></svg>YouTube Music</button>
+              <button class="tab" role="tab" aria-selected="false" data-list="youtube"><svg class="ic"><use href="#i-play"/></svg>YouTube</button>
+            </div>
+            <div class="dz" id="dzPanel" hidden>
+              <div class="dz-head">
+                <form class="dz-search" id="dzSearch" role="search">
+                  <input id="dzQuery" type="search" placeholder="Buscar canciones, artistas o álbumes" autocomplete="off" data-lock aria-label="Buscar en Deezer">
+                </form>
+                <a class="dz-app" href="deezer://" aria-label="Abrir la app de Deezer">Abrir app ↗</a>
+              </div>
+              <div class="dz-chips" id="dzChips">
+                <button data-dz-view="top-ec" class="is-on">Top Ecuador</button>
+                <button data-dz-view="top-world">Top mundial</button>
+                <button data-dz-view="playlists">Playlists</button>
+                <button data-dz-view="genres">Géneros</button>
+              </div>
+              <div class="dz-title" id="dzTitle"></div>
+              <ul class="list dz-list" id="dzList"></ul>
+              <p class="fine">▶ 30 s reproduce la vista previa aquí. "Deezer ↗" abre la canción completa en la app de Deezer.</p>
             </div>
             <ul class="list" id="mediaList"></ul>
             <div class="list-foot" id="libraryFoot">
               <label class="btn btn-file" data-lock-label>
-                <svg class="ic"><use href="#i-plus"/></svg>Add music files
+                <svg class="ic"><use href="#i-plus"/></svg>Agregar archivos de música
                 <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple data-lock>
               </label>
-              <p class="fine">Files play from this device and are cleared when you reload.</p>
+              <p class="fine">Los archivos suenan desde este dispositivo y se borran al recargar.</p>
             </div>
             <form class="list-foot inline-form" id="stationForm" hidden>
-              <input id="stationName" placeholder="Station name" required maxlength="60" data-lock>
-              <input id="stationUrl" type="url" placeholder="Stream URL (https://…)" required data-lock>
-              <button class="btn" type="submit" data-lock>Add</button>
+              <input id="stationName" placeholder="Nombre de la emisora" required maxlength="60" data-lock>
+              <input id="stationUrl" type="url" placeholder="Enlace de la transmisión (https://…)" required data-lock>
+              <button class="btn" type="submit" data-lock>Agregar</button>
             </form>
             <form class="list-foot inline-form" id="ytForm" hidden>
-              <input id="ytUrl" type="url" placeholder="Paste a YouTube Music link" required data-lock>
-              <input id="ytName" placeholder="Name (optional)" maxlength="60" data-lock>
-              <button class="btn" type="submit" data-lock>Add</button>
-              <p class="fine yt-help">In YouTube Music, open a playlist, album or song, tap <b>Share › Copy link</b>, then paste it here.</p>
+              <input id="ytUrl" type="url" placeholder="Pega un enlace de YouTube Music" required data-lock>
+              <input id="ytName" placeholder="Nombre (opcional)" maxlength="60" data-lock>
+              <button class="btn" type="submit" data-lock>Agregar</button>
+              <p class="fine yt-help">En YouTube Music, abre una playlist, álbum o canción, toca <b>Compartir › Copiar enlace</b>, luego pégalo aquí.</p>
             </form>
-            <p class="lock-hint">Adding music is paused while you're moving.</p>
+            <p class="lock-hint">No se puede agregar música mientras el auto está en movimiento.</p>
           </article>
         </div>
       </section>
 
       <!-- PHONE -->
-      <section class="view" id="view-phone" aria-label="Phone">
+      <section class="view" id="view-phone" aria-label="Teléfono">
         <div class="two-col">
           <article class="tile">
             <div class="tile-head">
-              <span class="label">Favorites</span>
-              <button class="link-btn" id="favEdit">Edit</button>
+              <span class="label">Favoritos</span>
+              <button class="link-btn" id="favEdit">Editar</button>
             </div>
             <ul class="favs" id="favList"></ul>
             <form class="inline-form" id="favForm">
-              <input id="favName" placeholder="Name" required maxlength="40" data-lock>
-              <input id="favNumber" type="tel" placeholder="Number" required maxlength="24" data-lock>
-              <button class="btn" type="submit" data-lock>Add</button>
+              <input id="favName" placeholder="Nombre" required maxlength="40" data-lock>
+              <input id="favNumber" type="tel" placeholder="Número" required maxlength="24" data-lock>
+              <button class="btn" type="submit" data-lock>Agregar</button>
             </form>
-            <p class="lock-hint">Editing favorites is paused while you're moving. Say “call …” instead.</p>
+            <p class="lock-hint">No se pueden editar favoritos en movimiento. Di “llamar a …”.</p>
           </article>
 
           <article class="tile dialer">
             <div class="dial-display">
               <output id="dialOut" aria-live="polite"></output>
-              <button class="icon-btn" id="dialBack" aria-label="Delete digit" data-lock><svg class="ic"><use href="#i-back"/></svg></button>
+              <button class="icon-btn" id="dialBack" aria-label="Borrar dígito" data-lock><svg class="ic"><use href="#i-back"/></svg></button>
             </div>
             <div class="pad" id="pad">
               <button data-key="1" data-lock>1</button><button data-key="2" data-lock>2</button><button data-key="3" data-lock>3</button>
@@ -355,7 +375,7 @@
               <button data-key="7" data-lock>7</button><button data-key="8" data-lock>8</button><button data-key="9" data-lock>9</button>
               <button data-key="*" data-lock>*</button><button data-key="0" data-lock>0</button><button data-key="#" data-lock>#</button>
             </div>
-            <button class="btn btn-go btn-call" id="dialCall" data-lock><svg class="ic"><use href="#i-phone"/></svg>Call</button>
+            <button class="btn btn-go btn-call" id="dialCall" data-lock><svg class="ic"><use href="#i-phone"/></svg>Llamar</button>
           </article>
         </div>
       </section>
@@ -365,120 +385,119 @@
         <div class="gl" id="gridlock">
           <div class="gl-side gl-left">
             <div class="tile gl-box gl-hold">
-              <span class="label">Hold</span>
+              <span class="label">Guardar</span>
               <div class="gl-cv"><canvas data-gl-hold aria-hidden="true"></canvas></div>
             </div>
             <dl class="tile gl-stats">
-              <div class="gl-stat gl-stat-score"><dt>Score</dt><dd data-gl-stat="score">0</dd></div>
-              <div class="gl-stat"><dt>Level</dt><dd data-gl-stat="level">1</dd></div>
-              <div class="gl-stat"><dt>Lines</dt><dd data-gl-stat="lines">0</dd></div>
-              <div class="gl-stat"><dt>Best</dt><dd data-gl-stat="best">0</dd></div>
+              <div class="gl-stat gl-stat-score"><dt>Puntos</dt><dd data-gl-stat="score">0</dd></div>
+              <div class="gl-stat"><dt>Nivel</dt><dd data-gl-stat="level">1</dd></div>
+              <div class="gl-stat"><dt>Líneas</dt><dd data-gl-stat="lines">0</dd></div>
+              <div class="gl-stat"><dt>Récord</dt><dd data-gl-stat="best">0</dd></div>
             </dl>
-            <div class="gl-pad gl-pad-move" role="group" aria-label="Move">
-              <button class="gl-key" data-gl="left" aria-label="Move left"><svg class="ic"><use href="#i-left"/></svg><span>Left</span></button>
-              <button class="gl-key" data-gl="down" aria-label="Move down faster"><svg class="ic"><use href="#i-down"/></svg><span>Down</span></button>
-              <button class="gl-key" data-gl="right" aria-label="Move right"><svg class="ic"><use href="#i-right"/></svg><span>Right</span></button>
+            <div class="gl-pad gl-pad-move" role="group" aria-label="Mover">
+              <button class="gl-key" data-gl="left" aria-label="Mover a la izquierda"><svg class="ic"><use href="#i-left"/></svg><span>Izquierda</span></button>
+              <button class="gl-key" data-gl="down" aria-label="Bajar más rápido"><svg class="ic"><use href="#i-down"/></svg><span>Abajo</span></button>
+              <button class="gl-key" data-gl="right" aria-label="Mover a la derecha"><svg class="ic"><use href="#i-right"/></svg><span>Derecha</span></button>
             </div>
           </div>
           <div class="gl-well" data-gl-well>
             <div class="tile gl-frame">
-              <canvas data-gl-board role="img" aria-label="Gridlock well"></canvas>
+              <canvas data-gl-board role="img" aria-label="Tablero de Gridlock"></canvas>
               <div class="gl-overlay" data-gl-overlay>
                 <div class="gl-ov-title" data-gl-title>Gridlock</div>
                 <p class="gl-ov-text" data-gl-text></p>
                 <div class="gl-ov-btns">
-                  <button class="btn btn-go" data-gl-primary>Start game</button>
-                  <button class="btn" data-gl-secondary hidden>New game</button>
+                  <button class="btn btn-go" data-gl-primary>Empezar juego</button>
+                  <button class="btn" data-gl-secondary hidden>Nuevo juego</button>
                 </div>
-                <p class="gl-ov-hint" data-gl-hint>Tap the well to rotate, drag to move, flick down to drop, flick up to hold.<span class="gl-keys-hint"> Keyboard: ← → move, ↑ rotate, ↓ faster, Space drop, C hold, P pause.</span></p>
+                <p class="gl-ov-hint" data-gl-hint>Toca para girar, arrastra para mover, desliza abajo para soltar y arriba para guardar.<span class="gl-keys-hint"> Teclado: ← → mover, ↑ girar, ↓ más rápido, Espacio soltar, C guardar, P pausa.</span></p>
               </div>
             </div>
           </div>
           <div class="gl-side gl-right">
             <div class="tile gl-box gl-next">
-              <span class="label">Next</span>
+              <span class="label">Siguiente</span>
               <div class="gl-cv"><canvas data-gl-next aria-hidden="true"></canvas></div>
             </div>
-            <button class="btn gl-pause" data-gl-pause aria-label="Pause" disabled><svg class="ic"><use href="#i-pause"/></svg><span data-gl-pause-text>Pause</span></button>
-            <div class="gl-pad gl-pad-act" role="group" aria-label="Actions">
-              <button class="gl-key" data-gl="hold" aria-label="Hold piece"><svg class="ic"><use href="#i-hold"/></svg><span>Hold</span></button>
-              <button class="gl-key" data-gl="rotate" aria-label="Rotate"><svg class="ic"><use href="#i-rotate"/></svg><span>Rotate</span></button>
-              <button class="gl-key" data-gl="drop" aria-label="Drop"><svg class="ic"><use href="#i-drop"/></svg><span>Drop</span></button>
+            <button class="btn gl-pause" data-gl-pause aria-label="Pausa" disabled><svg class="ic"><use href="#i-pause"/></svg><span data-gl-pause-text>Pausa</span></button>
+            <div class="gl-pad gl-pad-act" role="group" aria-label="Acciones">
+              <button class="gl-key" data-gl="hold" aria-label="Guardar pieza"><svg class="ic"><use href="#i-hold"/></svg><span>Guardar</span></button>
+              <button class="gl-key" data-gl="rotate" aria-label="Girar"><svg class="ic"><use href="#i-rotate"/></svg><span>Girar</span></button>
+              <button class="gl-key" data-gl="drop" aria-label="Soltar"><svg class="ic"><use href="#i-drop"/></svg><span>Soltar</span></button>
             </div>
           </div>
         </div>
       </section>
 
       <!-- SETTINGS -->
-      <section class="view" id="view-settings" aria-label="Setup">
+      <section class="view" id="view-settings" aria-label="Ajustes">
         <div class="settings">
           <div class="set-row">
-            <span>My car<small>Details, reminders and a photo of your car</small></span>
-            <button class="btn btn-sm" id="carOpen">Open</button>
+            <span>Mi auto<small>Datos, recordatorios y una foto de tu auto</small></span>
+            <button class="btn btn-sm" id="carOpen">Abrir</button>
           </div>
           <div class="set-row set-install">
-            <span>Install DriveDeck<small id="installState">Add it to your computer or home screen</small></span>
-            <button class="btn btn-go btn-sm" id="installBtn">How to install</button>
+            <span>Instalar la app<small id="installState">Agrégalo a tu computadora o pantalla de inicio</small></span>
+            <button class="btn btn-go btn-sm" id="installBtn">Cómo instalar</button>
           </div>
           <div class="set-row">
-            <span>Units</span>
-            <div class="seg" role="radiogroup" aria-label="Units">
+            <span>Unidades</span>
+            <div class="seg" role="radiogroup" aria-label="Unidades">
               <label><input type="radio" name="units" value="metric"><span>km · km/h</span></label>
               <label><input type="radio" name="units" value="imperial"><span>mi · mph</span></label>
             </div>
           </div>
           <div class="set-row">
-            <span>Theme<small>Auto switches with daylight</small></span>
-            <div class="seg" role="radiogroup" aria-label="Theme">
-              <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
-              <label><input type="radio" name="theme" value="day"><span>Day</span></label>
-              <label><input type="radio" name="theme" value="night"><span>Night</span></label>
+            <span>Tema<small>Automático cambia según la luz del día</small></span>
+            <div class="seg" role="radiogroup" aria-label="Tema">
+              <label><input type="radio" name="theme" value="auto"><span>Automático</span></label>
+              <label><input type="radio" name="theme" value="day"><span>Día</span></label>
+              <label><input type="radio" name="theme" value="night"><span>Noche</span></label>
             </div>
           </div>
           <div class="set-row">
-            <span>Name on screen<small>Shown large on the home screen</small></span>
+            <span>Nombre en pantalla<small>Se muestra en grande en el inicio</small></span>
             <div class="set-inputs">
-              <input type="text" name="badgeTitle" id="badgeTitleInput" maxlength="24" placeholder="DriveDeck" autocomplete="off" data-lock>
-              <input type="text" name="badgeSub" id="badgeSubInput" maxlength="32" placeholder="Subtitle (optional)" autocomplete="off" data-lock>
+              <input type="text" name="badgeTitle" id="badgeTitleInput" maxlength="24" placeholder="Tu nombre (opcional)" autocomplete="off" data-lock>
+              <input type="text" name="badgeSub" id="badgeSubInput" maxlength="32" placeholder="Subtítulo (opcional)" autocomplete="off" data-lock>
             </div>
           </div>
           <div class="set-row">
-            <span>Wallpaper<small id="wallpaperState">Built-in city skyline</small></span>
+            <span>Fondo de pantalla<small id="wallpaperState">Paisaje de invierno incluido</small></span>
             <div class="set-btns">
-              <button class="btn btn-sm" id="wallpaperPick">Choose photo</button>
-              <button class="btn btn-sm" id="wallpaperAdjust">Adjust</button>
-              <button class="btn btn-sm" id="wallpaperReset">Use default</button>
+              <button class="btn btn-sm" id="wallpaperPick">Elegir foto</button>
+              <button class="btn btn-sm" id="wallpaperAdjust">Ajustar</button>
+              <button class="btn btn-sm" id="wallpaperReset">Usar el predeterminado</button>
             </div>
           </div>
           <div class="set-row">
-            <span>Voice speed</span>
-            <div class="seg" role="radiogroup" aria-label="Voice speed">
-              <label><input type="radio" name="speechRate" value="0.85"><span>Slow</span></label>
+            <span>Velocidad de la voz</span>
+            <div class="seg" role="radiogroup" aria-label="Velocidad de la voz">
+              <label><input type="radio" name="speechRate" value="0.85"><span>Lenta</span></label>
               <label><input type="radio" name="speechRate" value="1"><span>Normal</span></label>
-              <label><input type="radio" name="speechRate" value="1.15"><span>Fast</span></label>
+              <label><input type="radio" name="speechRate" value="1.15"><span>Rápida</span></label>
             </div>
           </div>
-          <label class="set-row"><span>Spoken turn-by-turn directions<small>Announces upcoming turns and lowers the music</small></span><input type="checkbox" class="switch" name="voiceGuidance"></label>
-          <label class="set-row"><span>Keep screen on<small>Stops the display from sleeping while open</small></span><input type="checkbox" class="switch" name="wakeLock"></label>
-          <label class="set-row"><span>Passenger mode<small>Allows typing while the car is moving</small></span><input type="checkbox" class="switch" name="passenger"></label>
-          <label class="set-row"><span>Simulate a drive<small>Fakes GPS so you can try navigation from your desk</small></span><input type="checkbox" class="switch" name="simulate"></label>
+          <label class="set-row"><span>Indicaciones habladas giro a giro<small>Anuncia los próximos giros y baja la música</small></span><input type="checkbox" class="switch" name="voiceGuidance"></label>
+          <label class="set-row"><span>Mantener pantalla encendida<small>Evita que la pantalla se apague mientras está abierta</small></span><input type="checkbox" class="switch" name="wakeLock"></label>
+          <label class="set-row"><span>Modo pasajero<small>Permite escribir con el auto en movimiento</small></span><input type="checkbox" class="switch" name="passenger"></label>
+          <label class="set-row"><span>Simular un viaje<small>Simula el GPS para probar la navegación sin manejar</small></span><input type="checkbox" class="switch" name="simulate"></label>
           <div class="set-row">
-            <span>Home<small id="homePlace">Not set</small></span>
-            <button class="btn btn-sm" data-clear-place="home">Clear</button>
+            <span>Inicio<small id="homePlace">Sin definir</small></span>
+            <button class="btn btn-sm" data-clear-place="home">Borrar</button>
           </div>
           <div class="set-row">
-            <span>Work<small id="workPlace">Not set</small></span>
-            <button class="btn btn-sm" data-clear-place="work">Clear</button>
+            <span>Trabajo<small id="workPlace">Sin definir</small></span>
+            <button class="btn btn-sm" data-clear-place="work">Borrar</button>
           </div>
           <div class="set-row set-actions">
-            <button class="btn" id="updateBtn">Check for updates</button>
-            <button class="btn" id="fullscreenBtn">Full screen</button>
-            <button class="btn" id="clearRecents">Clear recent places</button>
-            <button class="btn btn-danger" id="resetAll">Reset DriveDeck</button>
+            <button class="btn" id="updateBtn">Buscar actualizaciones</button>
+            <button class="btn" id="fullscreenBtn">Pantalla completa</button>
+            <button class="btn" id="clearRecents">Borrar lugares recientes</button>
+            <button class="btn btn-danger" id="resetAll">Restablecer la app</button>
           </div>
           <p class="fine">
-            Maps © OpenStreetMap contributors. Routing by OSRM, places by Nominatim, weather by Open-Meteo.
-            Set DriveDeck up before you drive. Keep your eyes on the road and use voice commands while moving.
+            Mapas © colaboradores de OpenStreetMap. Rutas de OSRM, lugares de Nominatim, clima de Open-Meteo. Configura la app antes de manejar. Mantén la vista en el camino y usa la voz mientras conduces.
           </p>
           <p class="fine app-version" id="appVersion"></p>
         </div>
@@ -489,15 +508,15 @@
 
 <!-- Voice overlay -->
 <div class="voice" id="voice" hidden>
-  <div class="voice-card" role="dialog" aria-modal="true" aria-label="Voice command">
+  <div class="voice-card" role="dialog" aria-modal="true" aria-label="Comando de voz">
     <div class="voice-orb" id="voiceOrb"><svg class="ic"><use href="#i-mic"/></svg></div>
     <div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="voice-text" id="voiceText">Listening…</div>
-    <div class="voice-hints">Try “navigate to the nearest gas station”, “take me home”, “play”, “call Alex”, or “what's the weather”.</div>
+    <div class="voice-text" id="voiceText">Escuchando…</div>
+    <div class="voice-hints">Prueba “llévame a la gasolinera más cercana”, “llévame a casa”, “reproducir”, “llamar a Ana” o “¿cómo está el clima?”.</div>
     <form class="search-bar voice-type" id="voiceForm">
-      <input id="voiceInput" placeholder="…or type a command" autocomplete="off" data-lock>
+      <input id="voiceInput" placeholder="…o escribe un comando" autocomplete="off" data-lock>
     </form>
-    <button class="btn" id="voiceCancel">Close</button>
+    <button class="btn" id="voiceCancel">Cerrar</button>
   </div>
 </div>
 

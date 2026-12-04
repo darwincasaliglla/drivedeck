@@ -20,6 +20,14 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("vendor/fonts/outfit-wght.woff") format("woff");
+}
+
 /* ---------------------------------------------------------------- tokens */
 :root,
 :root[data-theme="night"] {
@@ -103,7 +111,7 @@ html, body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Outfit", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 18px;
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
@@ -180,6 +188,11 @@ button { cursor: pointer; }
 .app-phone { background: linear-gradient(160deg, #4be37a, #17a03f); }
 .app-setup { background: linear-gradient(160deg, #8e939c, #4a4e56); }
 .app-game { background: linear-gradient(160deg, #b58cff, #6b35d9); }
+.app-disney { background: linear-gradient(160deg, #2f5bff, #0b1f73); }
+.app-spotify { background: linear-gradient(160deg, #2bd46a, #0e7a37); }
+.rail-app { text-decoration: none; color: inherit; }
+.rail-app .app-tile { position: relative; overflow: hidden; }
+.app-tile .app-logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rail-btn:active .app-tile { transform: scale(0.93); }
 .rail-btn.is-active .app-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 3px var(--dock), 0 0 0 5px var(--text-2); }
 
@@ -284,7 +297,7 @@ button { cursor: pointer; }
 .hero-div { width: 1.5px; background: rgba(255, 255, 255, 0.35); border-radius: 1px; }
 .hero-time { text-align: right; }
 .hero-date { font-size: 21px; color: var(--hero-2); padding-top: 6px; }
-.hero-clock { font-size: clamp(54px, 7vw, 84px); font-weight: 400; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.hero-clock { font-size: clamp(54px, 7vw, 84px); font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .hero-clock small { font-size: 0.32em; font-weight: 500; letter-spacing: 0.04em; margin-left: 6px; color: var(--hero-2); }
 
 /* ---------------------------------------------------------------- home: card row */
@@ -469,7 +482,7 @@ button.card:active { transform: scale(0.985); }
 /* OpenStreetMap tiles are light; at night turn them into a dark map. */
 :root:not([data-theme="day"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92) saturate(0.45); }
 .tiles-failed::after {
-  content: "Map images can't load right now";
+  content: "El mapa no puede cargar ahora";
   position: absolute; inset: 0; z-index: 401; display: grid; place-items: center; padding: 16px; text-align: center;
   color: var(--muted); font-size: 15px; pointer-events: none;
 }
@@ -868,3 +881,34 @@ button.card:active { transform: scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------------------------------------------------------------- Deezer */
+.dz { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.dz-head { display: flex; gap: 8px; align-items: center; }
+.dz-search { flex: 1; min-width: 0; }
+.dz-search input { width: 100%; min-height: 46px; border-radius: 12px; border: 0; padding: 0 14px; font: inherit; font-size: 16px; background: var(--glass-2); color: var(--text); }
+.dz-app { flex: none; font-weight: 600; font-size: 14px; text-decoration: none; color: var(--text); background: var(--glass-2); border-radius: 999px; padding: 10px 14px; }
+.dz-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.dz-chips::-webkit-scrollbar { display: none; }
+.dz-chips button { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; background: var(--glass-2); color: var(--text); }
+.dz-chips button.is-on { background: #a238ff; color: #fff; }
+.dz-title { font-size: 13px; color: var(--muted); min-height: 16px; }
+.dz-list { flex: 1; min-height: 0; overflow-y: auto; max-height: calc(100dvh - 330px); }
+#view-music .list-tile { min-height: 0; overflow: hidden; }
+.dz-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 12px; }
+.dz-row.is-current { background: var(--glass-2); }
+.dz-n { width: 22px; text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.dz-cover { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; flex: none; background: var(--glass-2); }
+.dz-text { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+.dz-text b, .dz-text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-text b { font-size: 15px; font-weight: 600; }
+.dz-text span { font-size: 13px; color: var(--muted); }
+.dz-btn { flex: none; border: 1px solid var(--glass-2); background: transparent; color: var(--text); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; }
+.dz-btn.dz-go { background: rgba(162, 56, 255, 0.22); border-color: transparent; color: #d7b3ff; }
+.dz-genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.dz-genre { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 0; padding: 0; background: var(--glass-2) center / cover no-repeat; color: #fff; font: inherit; font-weight: 700; font-size: 15px; }
+.dz-genre span { position: absolute; inset: auto 0 0 0; padding: 8px 10px; text-align: left; background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); }
+.dz-msg { padding: 18px 6px; color: var(--muted); }
+.dz-explore { position: absolute; top: 16px; right: 16px; z-index: 2; border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; background: #a238ff; color: #fff; }
+.card-media { position: relative; }
+.art img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
