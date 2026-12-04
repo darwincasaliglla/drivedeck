@@ -14,7 +14,7 @@
 (() => {
   'use strict';
 
-  const APP_BUILD = 14;
+  const APP_BUILD = 15;
   const APP_VERSION = `Versión ${APP_BUILD} · 4 dic 2026`;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -26,7 +26,7 @@
 
   // ------------------------------------------------------------------ storage
   const STORE_KEY = 'drivedeck:v1';
-  const guessUnits = () => (/-(US|GB|LR|MM)$/i.test(navigator.language || '') ? 'imperial' : 'metric');
+  const guessUnits = () => 'metric'; // Ecuador: kilómetros
   const CAR_FIELDS = ['model', 'year', 'plate', 'mileage', 'tyres', 'service', 'inspection', 'insurance', 'notes'];
   const DEFAULTS = {
     car: Object.fromEntries(CAR_FIELDS.map((k) => [k, ''])),

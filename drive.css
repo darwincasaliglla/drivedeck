@@ -329,7 +329,7 @@ button.card:active { transform: scale(0.985); }
 .art-md .ic { width: 52px; height: 52px; }
 .art-lg { width: min(260px, 36vh); height: min(260px, 36vh); font-size: 90px; border-radius: 24px; }
 .art-lg .ic { width: 80px; height: 80px; }
-.media-meta { min-width: 0; }
+.media-meta { min-width: 0; flex: 1; }
 .media-label { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--muted); }
 .media-title { margin-top: 8px; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-sub { margin-top: 4px; font-size: 18px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -909,7 +909,7 @@ button.card:active { transform: scale(0.985); }
 .dz-genre { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 0; padding: 0; background: var(--glass-2) center / cover no-repeat; color: #fff; font: inherit; font-weight: 700; font-size: 15px; }
 .dz-genre span { position: absolute; inset: auto 0 0 0; padding: 8px 10px; text-align: left; background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); }
 .dz-msg { padding: 18px 6px; color: var(--muted); }
-.dz-explore { position: absolute; top: 16px; right: 16px; z-index: 2; border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; background: #a238ff; color: #fff; }
+.dz-explore { margin-left: auto; flex: none; border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; background: #a238ff; color: #fff; }
 .card-media { position: relative; }
 .art img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 
@@ -924,3 +924,82 @@ body.sp-active #npArt { display: none; }
 .dz-btn.sp-go { background: rgba(29, 185, 84, 0.2); border-color: transparent; color: #7ee2a1; }
 .dz-row .row-del { flex: none; }
 .sp-paste { background: #1db954; color: #000; flex: none; }
+
+/* ---------------------------------------------------------------- iPad Pro 13" (1376 × 1032 pt) */
+@media (min-width: 1340px) and (min-height: 960px) and (orientation: landscape) {
+  .shell { grid-template-columns: 136px 1fr; }
+  .rail { gap: 20px; padding: 24px 12px 20px; }
+  .rail-apps { gap: 20px; }
+  .rail-clock { font-size: 32px; }
+  .rail-clock small { font-size: 13px; }
+  .rail-status { font-size: 15px; gap: 8px; }
+  .app-tile { width: 90px; height: 90px; border-radius: 25px; }
+  .app-tile .ic { width: 44px; height: 44px; }
+  .rail-home { width: 90px; height: 66px; }
+  .rail-home .ic { width: 46px; height: 46px; }
+  .mic-btn { transform: scale(1.18); }
+
+  .view { padding: 26px 28px 28px; }
+  .hero { gap: 28px; }
+  .hero-info { gap: 34px; }
+  .wx-icon { width: 60px; height: 60px; }
+  .wx-temp { font-size: 62px; }
+  .wx-place { font-size: 24px; max-width: 300px; }
+  .hero-date { font-size: 27px; }
+  .hero-clock { font-size: 116px; }
+
+  .cards { gap: 20px; height: 45vh; min-height: 420px; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.55fr) minmax(0, 1fr); }
+  .card-assist { display: none; }
+  .card, .tile { border-radius: 32px; }
+  .card-media { padding: 28px 32px; gap: 18px; }
+  .media-top { gap: 28px; }
+  .art-md { width: 150px; height: 150px; font-size: 60px; border-radius: 24px; }
+  .art-md .ic { width: 60px; height: 60px; }
+  .media-label { font-size: 19px; }
+  .media-title { font-size: 34px; margin-top: 10px; }
+  .media-sub { font-size: 22px; }
+  .t-btn { width: 80px; height: 80px; }
+  .t-btn .ic { width: 42px; height: 42px; }
+  .dz-explore { font-size: 16px; padding: 9px 18px; }
+  .assist-glyph { width: 78px; height: 78px; }
+  .assist-title { font-size: 30px; }
+  .assist-sub { font-size: 20px; }
+  .assist-mic { transform: scale(1.18); }
+  .card-nav-body { padding: 20px 26px 22px; }
+  .nav-title { font-size: 30px; }
+  .nav-sub { font-size: 20px; }
+  .nav-live-dist { font-size: 28px; }
+  .nav-live-text { font-size: 17px; }
+  .card-stack { gap: 16px; }
+  .mini { gap: 18px; padding: 12px 20px; border-radius: 26px; }
+  .mini-icon { width: 64px; height: 64px; }
+  .mini-icon .ic { width: 32px; height: 32px; }
+  .mini-title { font-size: 23px; }
+  .mini-sub { font-size: 18px; }
+
+  /* Audio */
+  .two-col { gap: 22px; }
+  .art-lg { width: min(380px, 40vh); height: min(380px, 40vh); font-size: 120px; border-radius: 30px; }
+  .art-lg .ic { width: 110px; height: 110px; }
+  .np-title { font-size: 36px; }
+  .np-sub { font-size: 22px; }
+  .transport-lg .t-btn { width: 92px; height: 92px; }
+  .transport-lg .t-main { width: 124px; height: 124px; }
+  .sp-slot { max-width: 640px; }
+  .tab { min-height: 62px; font-size: 19px; }
+  .tab .ic { width: 26px; height: 26px; }
+  .dz-search input { min-height: 56px; font-size: 19px; }
+  .dz-app, .sp-chip, .dz-chips button { font-size: 17px; padding: 11px 18px; }
+  .dz-title { font-size: 16px; }
+  .dz-row { gap: 14px; padding: 8px 6px; }
+  .dz-cover { width: 60px; height: 60px; border-radius: 10px; }
+  .dz-text b { font-size: 19px; }
+  .dz-text span { font-size: 16px; }
+  .dz-btn { font-size: 15px; padding: 9px 14px; }
+  .sp-add input, .sp-add .btn { min-height: 58px; font-size: 18px; }
+  .row-main { min-height: 74px; }
+  .row-name { font-size: 18px; }
+  .row-sub { font-size: 15px; }
+  .fine { font-size: 15px; }
+}
+#homeMediaSource { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

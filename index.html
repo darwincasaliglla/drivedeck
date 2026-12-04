@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="drive.css?v=11">
+  <link rel="stylesheet" href="drive.css?v=15">
 </head>
 <body>
 
@@ -155,12 +155,11 @@
             <div class="media-top">
               <div class="art art-md" id="homeArt"><svg class="ic"><use href="#i-music"/></svg></div>
               <div class="media-meta">
-                <div class="media-label"><span id="homeMediaSource">En reproducción</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="media-label"><span id="homeMediaSource">En reproducción</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button class="dz-explore sp-explore" id="homeExplore" type="button">Explorar Spotify</button></div>
                 <div class="media-title" id="homeTitle">Nada en reproducción</div>
                 <div class="media-sub" id="homeSub">Agrega música o una emisora en Audio</div>
               </div>
             </div>
-            <button class="dz-explore sp-explore" id="homeExplore" type="button">Explorar Spotify</button>
             <div class="progress" aria-hidden="true"><i id="homeProgress"></i></div>
             <div class="transport">
               <button class="t-btn" data-media="prev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"/></svg></button>
@@ -532,7 +531,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="game.js?v=11"></script>
-<script src="drive.js?v=11"></script>
+<script src="game.js?v=15"></script>
+<script src="drive.js?v=15"></script>
 </body>
 </html>
