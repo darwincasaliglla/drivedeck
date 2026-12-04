@@ -912,3 +912,14 @@ button.card:active { transform: scale(0.985); }
 .dz-explore { position: absolute; top: 16px; right: 16px; z-index: 2; border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; background: #a238ff; color: #fff; }
 .card-media { position: relative; }
 .art img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+
+/* ---------------------------------------------------------------- Spotify */
+.sp-app { background: #1db954; color: #000; }
+.sp-chip { flex: none; text-decoration: none; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; background: var(--glass-2); color: var(--text); }
+.sp-explore { background: #1db954; color: #000; }
+.sp-add input { flex: 1; min-width: 0; }
+.sp-slot { width: 100%; max-width: 520px; border-radius: 14px; overflow: hidden; }
+.sp-slot iframe { display: block; width: 100%; border: 0; border-radius: 14px; }
+body.sp-active #npArt { display: none; }
+.dz-btn.sp-go { background: rgba(29, 185, 84, 0.2); border-color: transparent; color: #7ee2a1; }
+.dz-row .row-del { flex: none; }

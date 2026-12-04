@@ -160,7 +160,7 @@
                 <div class="media-sub" id="homeSub">Agrega música o una emisora en Audio</div>
               </div>
             </div>
-            <button class="dz-explore" id="homeExplore" type="button">Explorar Deezer</button>
+            <button class="dz-explore sp-explore" id="homeExplore" type="button">Explorar Spotify</button>
             <div class="progress" aria-hidden="true"><i id="homeProgress"></i></div>
             <div class="transport">
               <button class="t-btn" data-media="prev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"/></svg></button>
@@ -283,6 +283,7 @@
         <div class="two-col">
           <article class="tile now-playing">
             <div class="yt-slot yt-slot-lg" id="ytSlotAudio" aria-hidden="true"></div>
+            <div class="sp-slot" id="spSlot" hidden></div>
             <div class="art art-lg" id="npArt"><svg class="ic"><use href="#i-music"/></svg></div>
             <div class="np-title" id="npTitle">Nada en reproducción</div>
             <div class="np-sub" id="npSub">Elige una canción o emisora</div>
@@ -301,27 +302,30 @@
 
           <article class="tile list-tile">
             <div class="tabs" role="tablist">
-              <button class="tab is-active" role="tab" aria-selected="true" data-list="deezer"><svg class="ic"><use href="#i-music"/></svg>Deezer</button>
+              <button class="tab is-active" role="tab" aria-selected="true" data-list="spotify"><svg class="ic"><use href="#i-music"/></svg>Spotify</button>
               <button class="tab" role="tab" aria-selected="false" data-list="library"><svg class="ic"><use href="#i-file"/></svg>Archivos</button>
               <button class="tab" role="tab" aria-selected="false" data-list="radio"><svg class="ic"><use href="#i-radio"/></svg>Radio</button>
               <button class="tab" role="tab" aria-selected="false" data-list="youtube"><svg class="ic"><use href="#i-play"/></svg>YouTube</button>
             </div>
-            <div class="dz" id="dzPanel" hidden>
+            <div class="dz" id="spPanel" hidden>
               <div class="dz-head">
-                <form class="dz-search" id="dzSearch" role="search">
-                  <input id="dzQuery" type="search" placeholder="Buscar canciones, artistas o álbumes" autocomplete="off" data-lock aria-label="Buscar en Deezer">
+                <form class="dz-search" id="spSearch" role="search">
+                  <input id="spQuery" type="search" placeholder="Buscar en Spotify (abre la app)" autocomplete="off" data-lock aria-label="Buscar en Spotify">
                 </form>
-                <a class="dz-app" href="deezer://" aria-label="Abrir la app de Deezer">Abrir app ↗</a>
+                <a class="dz-app sp-app" href="spotify://" aria-label="Abrir la app de Spotify">Abrir Spotify ↗</a>
               </div>
-              <div class="dz-chips" id="dzChips">
-                <button data-dz-view="top-ec" class="is-on">Top Ecuador</button>
-                <button data-dz-view="top-world">Top mundial</button>
-                <button data-dz-view="playlists">Playlists</button>
-                <button data-dz-view="genres">Géneros</button>
+              <div class="dz-chips">
+                <a class="sp-chip" href="spotify:search:Top%2050%20Ecuador">Top 50 Ecuador ↗</a>
+                <a class="sp-chip" href="spotify:collection:tracks">Tus me gusta ↗</a>
+                <a class="sp-chip" href="spotify:collection">Tu biblioteca ↗</a>
               </div>
-              <div class="dz-title" id="dzTitle"></div>
-              <ul class="list dz-list" id="dzList"></ul>
-              <p class="fine">▶ 30 s reproduce la vista previa aquí. "Deezer ↗" abre la canción completa en la app de Deezer.</p>
+              <div class="dz-title">Mis playlists y álbumes</div>
+              <ul class="list dz-list" id="spList"></ul>
+              <form class="inline-form sp-add" id="spForm">
+                <input id="spUrl" type="url" placeholder="Pega un enlace de Spotify" required data-lock aria-label="Enlace de Spotify">
+                <button class="btn" type="submit" data-lock>Agregar</button>
+              </form>
+              <p class="fine">En Spotify toca ••• › Compartir › Copiar enlace y pégalo aquí. "▶ Aquí" suena en el reproductor de Spotify dentro de la app (sin Premium suele ser una vista previa de 30 s). "Spotify ↗" lo abre completo en la app de Spotify.</p>
             </div>
             <ul class="list" id="mediaList"></ul>
             <div class="list-foot" id="libraryFoot">

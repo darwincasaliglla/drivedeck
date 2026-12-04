@@ -14,7 +14,7 @@
 (() => {
   'use strict';
 
-  const APP_BUILD = 12;
+  const APP_BUILD = 13;
   const APP_VERSION = `Versión ${APP_BUILD} · 4 dic 2026`;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -34,6 +34,7 @@
     favorites: [],
     stations: [],
     youtube: [],
+    spotify: [],
     places: { home: null, work: null },
     recents: [],
     game: { best: 0 },
@@ -45,7 +46,7 @@
     try { raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { raw = null; }
     if (raw && typeof raw === 'object') {
       Object.assign(s.settings, raw.settings || {});
-      for (const k of ['favorites', 'stations', 'recents', 'youtube']) if (Array.isArray(raw[k])) s[k] = raw[k];
+      for (const k of ['favorites', 'stations', 'recents', 'youtube', 'spotify']) if (Array.isArray(raw[k])) s[k] = raw[k];
       if (raw.places && typeof raw.places === 'object') Object.assign(s.places, raw.places);
       if (raw.car && typeof raw.car === 'object') CAR_FIELDS.forEach((k) => { if (typeof raw.car[k] === 'string') s.car[k] = raw.car[k]; });
       if (raw.game && Number.isFinite(raw.game.best)) s.game.best = raw.game.best;
@@ -881,7 +882,7 @@
     audio: new Audio(),
     library: [],
     list: 'library',
-    shownList: 'deezer',
+    shownList: 'spotify',
     index: -1,
     current: null,
     ducked: false,
@@ -890,7 +891,7 @@
       a.preload = 'metadata';
       ['play', 'pause', 'loadedmetadata'].forEach((ev) => a.addEventListener(ev, () => bus.emit('media')));
       a.addEventListener('timeupdate', () => bus.emit('media-time'));
-      a.addEventListener('ended', () => { if (this.current?.kind === 'file' || this.current?.kind === 'deezer') this.next(); });
+      a.addEventListener('ended', () => { if (this.current?.kind === 'file') this.next(); });
       a.addEventListener('error', () => { if (this.current) ui.toast(`No se pudo reproducir “${this.current.title}”.`); });
       if ('mediaSession' in navigator) {
         const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) { /* unsupported */ } };
@@ -902,7 +903,7 @@
       }
     },
     items(list = this.list) {
-      if (list === 'deezer') return deezer.tracks;
+      if (list === 'spotify') return spotify.items();
       if (list === 'radio') return state.stations.map((s) => ({ id: s.id, title: s.name, artist: 'Radio', src: s.url, kind: 'radio' }));
       if (list === 'youtube') {
         return state.youtube.map((y) => ({
@@ -913,7 +914,7 @@
       return this.library;
     },
     isYouTube() { return this.current?.kind === 'youtube'; },
-    isPlaying() { return this.isYouTube() ? yt.isPlaying() : (!!this.current && !this.audio.paused); },
+    isPlaying() { if (this.current?.kind === 'spotify') return !spotify.paused; return this.isYouTube() ? yt.isPlaying() : (!!this.current && !this.audio.paused); },
     playItem(list, i) {
       const items = this.items(list);
       const it = items[i];
@@ -921,6 +922,13 @@
       this.list = list;
       this.index = i;
       this.current = it;
+      if (it.kind === 'spotify') {
+        this.audio.pause(); yt.hide();
+        spotify.play(it);
+        bus.emit('media');
+        return;
+      }
+      spotify.stop();
       if (it.kind === 'youtube') {
         this.audio.pause();
         yt.load(it);
@@ -931,22 +939,23 @@
       this.audio.src = it.src;
       this.audio.play().catch((e) => { if (e.name !== 'AbortError') ui.toast('Toca reproducir para empezar.'); });
       if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.artist, album: it.kind === 'deezer' ? 'Deezer · vista previa' : 'G01', artwork: it.cover ? [{ src: it.cover, sizes: '250x250', type: 'image/jpeg' }] : [] });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.artist, album: 'G01', artwork: it.cover ? [{ src: it.cover, sizes: '250x250', type: 'image/jpeg' }] : [] });
       }
       bus.emit('media');
     },
     play() {
       if (!this.current) {
-        for (const list of [this.shownList, 'deezer', 'library', 'radio', 'youtube']) {
+        for (const list of [this.shownList, 'spotify', 'library', 'radio', 'youtube']) {
           if (this.items(list).length) { this.playItem(list, 0); return; }
         }
-        ui.toast('Primero elige una canción en Deezer o agrega una emisora.');
+        ui.toast('Primero agrega una playlist de Spotify o una emisora.');
         return;
       }
+      if (this.current.kind === 'spotify') { spotify.resume(); return; }
       if (this.isYouTube()) { yt.play(); return; }
       this.audio.play().catch(() => ui.toast('Toca reproducir para empezar.'));
     },
-    pause() { if (this.isYouTube()) yt.pause(); else this.audio.pause(); },
+    pause() { if (this.current?.kind === 'spotify') spotify.pause(); else if (this.isYouTube()) yt.pause(); else this.audio.pause(); },
     toggle() { if (this.isPlaying()) this.pause(); else this.play(); },
     next() {
       if (this.isYouTube() && this.current.yt.kind === 'playlist') { yt.next(); return; }
@@ -972,7 +981,11 @@
       bus.emit('media');
     },
     removeItem(list, id) {
-      if (list === 'radio') {
+      if (list === 'spotify') {
+        state.spotify = state.spotify.filter((x) => x.id !== id);
+        save();
+        if (this.current && this.current.id === id) spotify.stop();
+      } else if (list === 'radio') {
         state.stations = state.stations.filter((s) => s.id !== id);
         save();
       } else if (list === 'youtube') {
@@ -994,15 +1007,9 @@
         const i = this.items(list).findIndex((x) => x.title.toLowerCase().includes(needle));
         if (i >= 0) { this.playItem(list, i); return; }
       }
-      if (navigator.onLine) {
-        deezer.call('search', { q, limit: 10 }).then((d) => {
-          const t = (d.data || []).filter((x) => x.preview).map((x) => deezer.mapTrack(x));
-          if (!t.length) { reply(`No encontré ${q}.`); return; }
-          deezer.view = 'search'; deezer.title = `Resultados para “${q}”`; deezer.tracks = t; deezer.loaded = true; deezer.msg = '';
-          this.shownList = 'deezer'; this.playItem('deezer', 0);
-        }).catch(() => reply(`No encontré ${q}.`));
-        return;
-      }
+      reply(`Buscando ${q} en Spotify.`);
+      setTimeout(() => { window.location.href = `spotify:search:${encodeURIComponent(q)}`; }, 1200);
+      return;
       reply(`No encontré ${q} en tu música ni en tus emisoras.`);
     },
     duck(on) {
@@ -1013,100 +1020,102 @@
     },
   };
 
-  // ------------------------------------------------------------------ Deezer
-  // Catálogo público de Deezer (sin clave). Las canciones suenan aquí como vista previa de 30 s;
-  // la canción completa se abre en la app de Deezer.
-  const deezer = {
-    view: 'top-ec', tracks: [], playlists: [], genres: [], title: '', msg: '', loading: false, loaded: false, seq: 0,
-    call(path, params = {}) {
-      return new Promise((resolve, reject) => {
-        const cb = `__dz${Date.now()}${Math.floor(Math.random() * 1e6)}`;
-        const q = new URLSearchParams({ ...params, output: 'jsonp', callback: cb });
-        const sc = document.createElement('script');
-        const done = () => { delete window[cb]; sc.remove(); clearTimeout(to); };
-        const to = setTimeout(() => { done(); reject(new Error('timeout')); }, 10000);
-        window[cb] = (d) => { done(); if (d && d.error) reject(new Error(d.error.message || 'error')); else resolve(d); };
-        sc.onerror = () => { done(); reject(new Error('net')); };
-        sc.src = `https://api.deezer.com/${path}?${q}`;
-        document.head.appendChild(sc);
-      });
+  // ------------------------------------------------------------------ Spotify (sin Premium)
+  // Usa el reproductor oficial insertado de Spotify (iFrame API) y enlaces que abren la app.
+  // Sin Premium el reproductor insertado suele dar vistas previas de 30 s; la app de Spotify reproduce completo.
+  const SP_TYPES = { playlist: 'Playlist', album: 'Álbum', artist: 'Artista', track: 'Canción', show: 'Podcast', episode: 'Episodio' };
+  function parseSpotify(text) {
+    const t = String(text || '').trim();
+    let m = t.match(/^spotify:(playlist|album|artist|track|show|episode):([A-Za-z0-9]{10,40})$/);
+    if (m) return { type: m[1], sid: m[2] };
+    try {
+      const u = new URL(t);
+      if (!/(^|\.)spotify\.com$/.test(u.hostname) && u.hostname !== 'spotify.link') return null;
+      m = u.pathname.match(/(playlist|album|artist|track|show|episode)\/([A-Za-z0-9]{10,40})/);
+      return m ? { type: m[1], sid: m[2] } : null;
+    } catch (e) { return null; }
+  }
+  const spotify = {
+    api: null, ctl: null, loading: false, pending: null, paused: true, pos: 0, dur: 0,
+    items() {
+      return state.spotify.map((x) => ({ id: x.id, title: x.title || SP_TYPES[x.type] || 'Spotify', artist: SP_TYPES[x.type] || 'Spotify',
+        kind: 'spotify', uri: `spotify:${x.type}:${x.sid}`, cover: x.thumb || '', web: `https://open.spotify.com/${x.type}/${x.sid}` }));
     },
-    mapTrack(t) {
-      return { id: `dz${t.id}`, dzId: t.id, title: t.title_short || t.title, artist: t.artist?.name || '', src: t.preview,
-        cover: t.album?.cover_medium || t.album?.cover || '', kind: 'deezer' };
+    loadApi() {
+      if (this.api || this.loading) return;
+      this.loading = true;
+      window.onSpotifyIframeApiReady = (api) => { this.api = api; this.loading = false; if (this.pending) { const p = this.pending; this.pending = null; this.play(p); } };
+      const sc = document.createElement('script');
+      sc.src = 'https://open.spotify.com/embed/iframe-api/v1';
+      sc.async = true;
+      sc.onerror = () => { this.loading = false; ui.toast('No se pudo cargar el reproductor de Spotify. Revisa tu conexión.'); };
+      document.head.appendChild(sc);
     },
-    async show(view, arg) {
-      this.view = view; this.msg = ''; this.loading = true; const my = ++this.seq;
-      $$('#dzChips [data-dz-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.dzView === view));
-      this.render();
-      try {
-        if (view === 'top-ec') {
-          let pl = null;
-          const r = await this.call('search/playlist', { q: 'Top Ecuador', limit: 15 });
-          pl = (r.data || []).find((x) => /^top ecuador/i.test(x.title) && /deezer/i.test(x.user?.name || '')) || (r.data || []).find((x) => /top ecuador/i.test(x.title));
-          if (!pl) throw new Error('nf');
-          const t = await this.call(`playlist/${pl.id}/tracks`, { limit: 50 });
-          this.title = pl.title; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
-        } else if (view === 'top-world') {
-          const t = await this.call('chart/0/tracks', { limit: 50 });
-          this.title = 'Lo más escuchado en el mundo'; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
-        } else if (view === 'playlists') {
-          const r = await this.call('chart/0/playlists', { limit: 30 });
-          this.title = 'Playlists destacadas'; this.playlists = r.data || [];
-        } else if (view === 'genres') {
-          const r = await this.call('genre');
-          this.title = 'Elige un género'; this.genres = (r.data || []).filter((g) => g.id !== 0);
-        } else if (view === 'genre') {
-          const t = await this.call(`chart/${arg.id}/tracks`, { limit: 50 });
-          this.title = `Top ${arg.name}`; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
-        } else if (view === 'playlist') {
-          const t = await this.call(`playlist/${arg.id}/tracks`, { limit: 80 });
-          this.title = arg.title; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
-        } else if (view === 'search') {
-          const t = await this.call('search', { q: arg, limit: 50 });
-          this.title = `Resultados para “${arg}”`; this.tracks = (t.data || []).filter((x) => x.preview).map((x) => this.mapTrack(x));
-          if (!this.tracks.length) this.msg = 'No encontré canciones con esa búsqueda.';
-        }
-        this.loaded = true;
-      } catch (e) {
-        if (my !== this.seq) return;
-        this.msg = navigator.onLine ? 'Deezer no respondió. Intenta otra vez en un momento.' : 'Sin conexión a internet. Deezer necesita internet.';
+    play(item) {
+      const slot = $('#spSlot');
+      slot.hidden = false;
+      if (!this.api) { this.pending = item; this.loadApi(); return; }
+      if (!this.ctl) {
+        const el = document.createElement('div');
+        slot.innerHTML = ''; slot.appendChild(el);
+        this.api.createController(el, { uri: item.uri, width: '100%', height: 352 }, (c) => {
+          this.ctl = c;
+          c.addListener('playback_update', (e) => {
+            this.paused = !!e.data.isPaused; this.pos = e.data.position || 0; this.dur = e.data.duration || 0;
+            bus.emit('media'); bus.emit('media-time');
+          });
+          c.addListener('ready', () => { try { c.play(); } catch (err) { /* el usuario toca ▶ en el reproductor */ } });
+        });
+      } else {
+        this.ctl.loadUri(item.uri);
+        try { this.ctl.play(); } catch (err) { /* noop */ }
       }
-      if (my !== this.seq) return;
-      this.loading = false; this.render();
+      ui.toast('Si no empieza solo, toca ▶ en el reproductor de Spotify.', 4000);
+    },
+    resume() { if (this.ctl) this.ctl.resume(); },
+    pause() { if (this.ctl) this.ctl.pause(); },
+    stop() { if (this.ctl) { try { this.ctl.pause(); } catch (e) { /* noop */ } } this.paused = true; const s = $('#spSlot'); if (s) s.hidden = true; },
+    async fetchInfo(entry) {
+      try {
+        const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(`https://open.spotify.com/${entry.type}/${entry.sid}`)}`);
+        if (!r.ok) return;
+        const j = await r.json();
+        if (j.title) entry.title = j.title;
+        if (j.thumbnail_url) entry.thumb = j.thumbnail_url;
+        save(); this.render(); bus.emit('media');
+      } catch (e) { /* sin portada: queda el ícono */ }
+    },
+    add(text) {
+      const p = parseSpotify(text);
+      if (!p) { ui.toast('Ese no parece un enlace de Spotify. En Spotify usa ••• › Compartir › Copiar enlace.', 6000); return false; }
+      if (state.spotify.some((x) => x.type === p.type && x.sid === p.sid)) { ui.toast('Ya está en tu lista.'); return false; }
+      const entry = { id: uid(), type: p.type, sid: p.sid, title: '', thumb: '' };
+      state.spotify.unshift(entry); save();
+      this.render(); this.fetchInfo(entry);
+      ui.toast(`Se agregó a tu lista de Spotify.`);
+      return true;
     },
     render() {
-      const ul = $('#dzList'); if (!ul) return;
-      $('#dzTitle').textContent = this.loading ? 'Cargando…' : this.title;
-      if (this.loading) { ul.innerHTML = ''; return; }
-      if (this.msg) { ul.innerHTML = `<li class="dz-msg">${esc(this.msg)}</li>`; return; }
-      if (this.view === 'genres') {
-        ul.innerHTML = `<li><div class="dz-genres">${this.genres.map((g, i) => `<button class="dz-genre" data-dz-genre="${i}" style="background-image:url('${esc(g.picture_medium)}')"><span>${esc(g.name)}</span></button>`).join('')}</div></li>`;
-        return;
-      }
-      if (this.view === 'playlists') {
-        ul.innerHTML = this.playlists.map((p, i) => `<li class="dz-row"><img class="dz-cover" src="${esc(p.picture_medium)}" alt="" loading="lazy">
-          <button class="dz-text" data-dz-pl="${i}"><b>${esc(p.title)}</b><span>${p.nb_tracks ? `${p.nb_tracks} canciones` : 'Playlist'}</span></button>
-          <a class="dz-btn dz-go" href="deezer://www.deezer.com/playlist/${p.id}">Deezer ↗</a></li>`).join('');
-        return;
-      }
-      const cur = media.current;
-      ul.innerHTML = this.tracks.map((t, i) => `<li class="dz-row${cur && cur.id === t.id ? ' is-current' : ''}"><span class="dz-n">${i + 1}</span>
-        <img class="dz-cover" src="${esc(t.cover)}" alt="" loading="lazy">
-        <button class="dz-text" data-dz-play="${i}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>
-        <button class="dz-btn" data-dz-play="${i}" aria-label="Escuchar vista previa de ${esc(t.title)}">▶ 30 s</button>
-        <a class="dz-btn dz-go" href="deezer://www.deezer.com/track/${t.dzId}" aria-label="Abrir ${esc(t.title)} en Deezer">Deezer ↗</a></li>`).join('');
+      const ul = $('#spList'); if (!ul) return;
+      const items = this.items(); const cur = media.current;
+      if (!items.length) { ul.innerHTML = '<li class="dz-msg">Aún no agregas nada. Pega abajo el enlace de una playlist, álbum o artista de Spotify.</li>'; return; }
+      ul.innerHTML = items.map((t, i) => `<li class="dz-row${cur && cur.id === t.id ? ' is-current' : ''}">
+        ${t.cover ? `<img class="dz-cover" src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="dz-cover" style="display:grid;place-items:center;background:#1db954;color:#000">${icon('music')}</span>`}
+        <button class="dz-text" data-sp-play="${i}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>
+        <button class="dz-btn" data-sp-play="${i}" aria-label="Escuchar ${esc(t.title)} aquí">▶ Aquí</button>
+        <a class="dz-btn sp-go" href="${esc(t.uri)}" aria-label="Abrir ${esc(t.title)} en Spotify">Spotify ↗</a>
+        <button class="icon-btn row-del" style="display:grid" data-sp-del="${esc(t.id)}" aria-label="Quitar ${esc(t.title)}">${icon('x')}</button></li>`).join('');
     },
     bind() {
-      $('#dzChips').addEventListener('click', (e) => { const b = e.target.closest('[data-dz-view]'); if (b) this.show(b.dataset.dzView); });
-      $('#dzSearch').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#dzQuery').value.trim(); if (q) { $('#dzQuery').blur(); this.show('search', q); } });
-      $('#dzList').addEventListener('click', (e) => {
-        const p = e.target.closest('[data-dz-play]'); if (p) { media.shownList = 'deezer'; media.playItem('deezer', Number(p.dataset.dzPlay)); return; }
-        const g = e.target.closest('[data-dz-genre]'); if (g) { this.show('genre', this.genres[Number(g.dataset.dzGenre)]); return; }
-        const pl = e.target.closest('[data-dz-pl]'); if (pl) this.show('playlist', this.playlists[Number(pl.dataset.dzPl)]);
+      $('#spSearch').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#spQuery').value.trim(); if (q) window.location.href = `spotify:search:${encodeURIComponent(q)}`; });
+      $('#spForm').addEventListener('submit', (e) => { e.preventDefault(); if (this.add($('#spUrl').value)) $('#spUrl').value = ''; });
+      $('#spList').addEventListener('click', (e) => {
+        const p = e.target.closest('[data-sp-play]'); if (p) { media.shownList = 'spotify'; media.playItem('spotify', Number(p.dataset.spPlay)); return; }
+        const d = e.target.closest('[data-sp-del]'); if (d) media.removeItem('spotify', d.dataset.spDel);
       });
-      $('#homeExplore').addEventListener('click', () => { media.shownList = 'deezer'; ui.show('music'); renderMedia(); });
-      bus.on('media', () => { if (media.shownList === 'deezer' && !this.loading) this.render(); });
+      $('#homeExplore').addEventListener('click', () => { media.shownList = 'spotify'; ui.show('music'); renderMedia(); });
+      bus.on('media', () => { if (media.shownList === 'spotify') this.render(); });
+      state.spotify.filter((x) => !x.thumb).forEach((x) => this.fetchInfo(x));
     },
   };
 
@@ -1381,7 +1390,7 @@
   };
 
   // ------------------------------------------------------------------ voice commands
-  const VIEW_ALIASES = { auto: 'car', carro: 'car', vehiculo: 'car', inicio: 'home', mapa: 'map', mapas: 'map', navegacion: 'map', musica: 'music', deezer: 'music', telefono: 'phone', ajustes: 'settings', configuracion: 'settings', juego: 'game', juegos: 'game', car: 'car', vehicle: 'car', home: 'home', map: 'map', maps: 'map', navigation: 'map', music: 'music', audio: 'music', radio: 'music', phone: 'phone', settings: 'settings', setup: 'settings', game: 'game', games: 'game', gridlock: 'game' };
+  const VIEW_ALIASES = { auto: 'car', carro: 'car', vehiculo: 'car', inicio: 'home', mapa: 'map', mapas: 'map', navegacion: 'map', musica: 'music', spotify: 'music', telefono: 'phone', ajustes: 'settings', configuracion: 'settings', juego: 'game', juegos: 'game', car: 'car', vehicle: 'car', home: 'home', map: 'map', maps: 'map', navigation: 'map', music: 'music', audio: 'music', radio: 'music', phone: 'phone', settings: 'settings', setup: 'settings', game: 'game', games: 'game', gridlock: 'game' };
 
   const commands = {
     reply(msg) {
@@ -1397,9 +1406,9 @@
       if (!text) return;
       const tail = (re) => { const r = orig.match(re); return r ? r[r.length - 1].trim() : ''; };
 
-      if ((m = text.match(/^(?:abre|abrir|muestra|mostrar|ve a|ir a|cambia a)(?: el| la| los| las| mi| mis)? (auto|carro|vehiculo|inicio|mapa|mapas|navegacion|musica|audio|radio|deezer|telefono|ajustes|configuracion|juego|juegos)$/))) {
+      if ((m = text.match(/^(?:abre|abrir|muestra|mostrar|ve a|ir a|cambia a)(?: el| la| los| las| mi| mis)? (auto|carro|vehiculo|inicio|mapa|mapas|navegacion|musica|audio|radio|spotify|telefono|ajustes|configuracion|juego|juegos)$/))) {
         ui.show(VIEW_ALIASES[m[1]] || 'home');
-        if (m[1] === 'deezer') { media.shownList = 'deezer'; renderMedia(); }
+        if (m[1] === 'spotify') { media.shownList = 'spotify'; renderMedia(); }
         return;
       }
       if (/^(?:abre|abrir|juega|jugar|quiero jugar)(?: un| el)? juego$/.test(text)) {
@@ -1715,13 +1724,14 @@
       $(art).innerHTML = artFor(it);
       $(art).style.background = artColor(it);
       $(title).textContent = it ? ((isYT && yt.title) || it.title) : 'Nada en reproducción';
-      $(sub).textContent = it ? (it.kind === 'deezer' ? `${it.artist} · vista previa de 30 s` : it.kind === 'radio' ? (it.artist && it.artist !== 'Radio' ? it.artist : 'Radio en vivo') : (isYT ? `YouTube Music · ${it.title}` : it.artist)) : (art === '#homeArt' ? 'Elige una emisora en Radio' : 'Elige una emisora o canción');
+      $(sub).textContent = it ? (it.kind === 'spotify' ? `Spotify · ${it.artist}` : it.kind === 'radio' ? (it.artist && it.artist !== 'Radio' ? it.artist : 'Radio en vivo') : (isYT ? `YouTube Music · ${it.title}` : it.artist)) : (art === '#homeArt' ? 'Elige una emisora en Radio' : 'Elige una emisora o canción');
     }
     const open = $('#ytOpen');
     open.hidden = !isYT;
     if (isYT) open.href = youTubeMusicUrl(it.yt);
     requestAnimationFrame(() => ytDock.place());
-    $('#homeMediaSource').textContent = it ? (it.kind === 'deezer' ? 'Deezer' : it.kind === 'radio' ? 'Radio en vivo' : 'En reproducción') : 'En reproducción';
+    document.body.classList.toggle('sp-active', it?.kind === 'spotify');
+    $('#homeMediaSource').textContent = it ? (it.kind === 'spotify' ? 'Spotify' : it.kind === 'radio' ? 'Radio en vivo' : 'En reproducción') : 'En reproducción';
     $('#seekWrap').hidden = !(it && it.kind === 'file' && Number.isFinite(media.audio.duration));
 
     // list
@@ -1731,13 +1741,13 @@
       t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', String(on));
     });
-    $('#dzPanel').hidden = list !== 'deezer';
-    $('#mediaList').hidden = list === 'deezer';
-    if (list === 'deezer') { if (!deezer.loaded && !deezer.loading) deezer.show(deezer.view); else deezer.render(); }
+    $('#spPanel').hidden = list !== 'spotify';
+    $('#mediaList').hidden = list === 'spotify';
+    if (list === 'spotify') spotify.render();
     $('#libraryFoot').hidden = list !== 'library';
     $('#stationForm').hidden = list !== 'radio';
     $('#ytForm').hidden = list !== 'youtube';
-    const items = list === 'deezer' ? [] : media.items(list);
+    const items = list === 'spotify' ? [] : media.items(list);
     const ul = $('#mediaList');
     if (!items.length) {
       ul.innerHTML = `<li class="empty">${({
@@ -1760,6 +1770,11 @@
   function renderMediaTime() {
     const a = media.audio;
     const bar = $('#homeProgress');
+    if (media.current?.kind === 'spotify') {
+      bar.classList.remove('is-live');
+      bar.style.width = `${spotify.dur > 0 ? clamp((spotify.pos / spotify.dur) * 100, 0, 100) : 0}%`;
+      return;
+    }
     const live = media.current?.kind === 'radio';
     bar.classList.toggle('is-live', live && !a.paused);
     bar.style.width = live ? '' : `${media.current && a.duration > 0 ? clamp((a.currentTime / a.duration) * 100, 0, 100) : 0}%`;
@@ -2872,7 +2887,7 @@
     photoFrame.loadPos();
     wallpaper.apply();
     appLogos.load();
-    deezer.bind();
+    spotify.bind();
     renderCar();
     setInterval(renderCar, 60 * 60e3); // keep "due in N days" current
     initGridlock();
